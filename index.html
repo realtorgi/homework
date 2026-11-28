@@ -721,21 +721,29 @@
         function initClassDataSync() {
             const classDocRef = doc(db, "settings", "classData");
             unsubscribeClassData = onSnapshot(classDocRef, async (docSnap) => {
-                let rawData = docSnap.exists() ? docSnap.data() : {};
-                let updated = false;
+                if (!docSnap.exists()) {
+                    // DB 문서가 전혀 없는 최초 1회에만 기본 명단 생성
+                    await setDoc(classDocRef, defaultClassData);
+                    currentClassData = JSON.parse(JSON.stringify(defaultClassData));
+                    refreshAllUI();
+                    return;
+                }
 
-                for (const [className, students] of Object.entries(defaultClassData)) {
-                    if (!rawData[className]) {
-                        rawData[className] = students;
-                        updated = true;
+                // 기존 DB 데이터가 있으면 절대 defaultClassData로 덮어쓰지 않음 (빈 배열 유지)
+                const rawData = docSnap.data() || {};
+                const normalizedData = {};
+
+                gradeOrder.forEach((grade) => {
+                    normalizedData[grade] = Array.isArray(rawData[grade]) ? rawData[grade] : [];
+                });
+
+                Object.keys(rawData).forEach((key) => {
+                    if (!(key in normalizedData) && Array.isArray(rawData[key])) {
+                        normalizedData[key] = rawData[key];
                     }
-                }
+                });
 
-                if (updated || !docSnap.exists()) {
-                    await setDoc(classDocRef, rawData);
-                }
-
-                currentClassData = rawData;
+                currentClassData = normalizedData;
                 refreshAllUI();
             });
         }
@@ -769,6 +777,7 @@
             const manageSelect = document.getElementById('manageClassSelect');
             const adminTargetClass = document.getElementById('adminTargetClass');
             const prevSelected = manageSelect.value;
+            const prevAdminSelected = adminTargetClass.value;
             manageSelect.innerHTML = '';
             adminTargetClass.innerHTML = '';
 
@@ -787,6 +796,9 @@
 
             if (sortedGrades.includes(prevSelected)) {
                 manageSelect.value = prevSelected;
+            }
+            if (sortedGrades.includes(prevAdminSelected)) {
+                adminTargetClass.value = prevAdminSelected;
             }
             onTeacherClassChange();
         }
@@ -856,6 +868,7 @@
             const select = document.getElementById('teacherReportStudentSelect');
             const manageClassSelect = document.getElementById('manageClassSelect');
             const selectedClass = manageClassSelect ? manageClassSelect.value : '';
+            const prevStudent = select.value;
             select.innerHTML = '';
 
             const students = currentClassData[selectedClass] || [];
@@ -877,6 +890,10 @@
                         select.appendChild(opt);
                     });
                 });
+            }
+
+            if ([...select.options].some(o => o.value === prevStudent)) {
+                select.value = prevStudent;
             }
 
             loadTeacherStudentReport();
