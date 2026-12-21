@@ -130,7 +130,7 @@
     <div id="passwordModal" class="hidden fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
         <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-6 space-y-4">
             <h3 class="font-bold text-base">🔒 선생님 모드 인증</h3>
-            <input id="modalPasswordInput" type="password" placeholder="비밀번호 (1234)" onkeydown="if(event.key==='Enter')confirmPasswordModal()" class="w-full p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
+            <input id="modalPasswordInput" type="password" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter')confirmPasswordModal()" class="w-full p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
             <div class="grid grid-cols-2 gap-2">
                 <button onclick="closePasswordModal()" class="py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold">취소</button>
                 <button onclick="confirmPasswordModal()" class="py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">확인</button>
@@ -218,6 +218,7 @@
 
         let currentClassData = normalizeRoster(loadCache() || {});
         let activeStudentName = '';
+        let activeStudentSelfData = {};
         let unsubStudent = null;
         let unsubOverview = null;
 
@@ -321,6 +322,7 @@
         };
 
         function renderSelfCards(grade, name, satKey, data) {
+            activeStudentSelfData = (data && typeof data === 'object') ? data : {};
             const subs = [
                 { key: 'Reading', label: 'Reading' },
                 { key: 'Listening', label: 'Listening' },
@@ -329,17 +331,18 @@
                 { key: 'Etc', label: '기타(Etc)' }
             ];
             document.getElementById('homeworkCardsList').innerHTML = subs.map(s => {
-                const item = data?.[s.key] || { text: '', done: false };
-                return `<div class="p-4 rounded-xl border ${item.done ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'} space-y-2.5">
+                const item = activeStudentSelfData?.[s.key] || { text: '', done: false };
+                const isDone = Boolean(item.done);
+                return `<div class="p-4 rounded-xl border ${isDone ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'} space-y-2.5">
                     <div class="flex justify-between items-center">
                         <span class="text-xs sm:text-sm font-bold text-indigo-500">${s.label}</span>
                         <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
-                            <span class="${item.done ? 'text-emerald-500' : 'text-rose-500'}">${item.done ? '완료(O)' : '미완료(X)'}</span>
-                            <input type="checkbox" ${item.done ? 'checked' : ''} onchange="saveSelfField('${grade}','${name}','${satKey}','${s.key}',{done:this.checked})" class="w-4 h-4">
+                            <span class="${isDone ? 'text-emerald-500' : 'text-rose-500'}">${isDone ? '완료(O)' : '미완료(X)'}</span>
+                            <input type="checkbox" ${isDone ? 'checked' : ''} onchange="saveSelfField('${grade}','${name}','${satKey}','${s.key}',{done:this.checked})" class="w-4 h-4 accent-indigo-600">
                         </label>
                     </div>
                     <textarea id="self_${s.key}" rows="2" placeholder="${s.label} 숙제 내용" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-xs sm:text-sm">${item.text || ''}</textarea>
-                    <button type="button" onclick="saveSelfField('${grade}','${name}','${satKey}','${s.key}',{text:document.getElementById('self_${s.key}').value},true)" class="w-full py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl">저장</button>
+                    <button type="button" onclick="saveSelfField('${grade}','${name}','${satKey}','${s.key}',{text:document.getElementById('self_${s.key}').value},true)" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl">저장</button>
                 </div>`;
             }).join('');
         }
@@ -369,8 +372,18 @@
         };
 
         window.saveSelfField = async (grade, name, satKey, sub, patch, notify = false) => {
+            const prev = activeStudentSelfData?.[sub] || { text: '', done: false };
+            const textareaEl = document.getElementById(`self_${sub}`);
+            const currentText = textareaEl ? textareaEl.value : (prev.text || '');
+            const merged = {
+                text: Object.prototype.hasOwnProperty.call(patch, 'text') ? patch.text : currentText,
+                done: Object.prototype.hasOwnProperty.call(patch, 'done') ? Boolean(patch.done) : Boolean(prev.done)
+            };
+            activeStudentSelfData = { ...activeStudentSelfData, [sub]: merged };
+            renderSelfCards(grade, name, satKey, activeStudentSelfData);
+
             await ensureAuth();
-            await setDoc(doc(db, 'selfHomework', `${grade}_${name}_${satKey}`), { [sub]: patch }, { merge: true });
+            await setDoc(doc(db, 'selfHomework', `${grade}_${name}_${satKey}`), { [sub]: merged }, { merge: true });
             if (notify) alert('저장되었습니다.');
         };
 
@@ -425,19 +438,49 @@
                 const list = currentClassData[cls] || [];
                 if (!list.length) return '';
                 const isSec = cls.startsWith('중') || cls.startsWith('고');
-                return `<div class="space-y-2"><h4 class="text-xs font-bold text-indigo-400 border-b dark:border-slate-700 pb-1">${cls} 과정 (${satKey})</h4>${list.map(name => {
+                return `<div class="space-y-3"><h4 class="text-xs font-bold text-indigo-400 border-b dark:border-slate-700 pb-1.5">${cls} 과정 (${satKey})</h4>${list.map(name => {
                     const d = store[`${cls}|${name}`] || {};
                     if (!isSec) {
-                        const keys = Object.keys(d);
+                        const keys = Object.keys(d).filter(k => typeof d[k] === 'boolean');
                         const done = keys.filter(k => d[k] === true).length;
                         const pct = keys.length ? Math.round((done / keys.length) * 100) : 0;
-                        return `<div class="p-3 rounded-xl border dark:border-slate-700 flex justify-between text-xs font-bold"><span>${name}</span><span class="text-emerald-400">${pct}%</span></div>`;
+                        const barColor = pct === 100 ? 'bg-emerald-400' : 'bg-indigo-400';
+                        const pctColor = pct === 100 ? 'text-emerald-400' : 'text-indigo-400';
+                        return `<div class="px-4 py-3.5 rounded-2xl border border-slate-700/70 bg-slate-900/70 flex justify-between items-center gap-4">
+                            <div class="min-w-0">
+                                <div class="text-sm font-bold text-slate-100">${name}</div>
+                                <div class="text-xs text-slate-400 mt-0.5">초등부 일일 숙제 체크리스트 연동됨 (완료율: ${pct}%)</div>
+                            </div>
+                            <div class="flex items-center gap-3 shrink-0">
+                                <div class="w-24 sm:w-28 h-2 rounded-full bg-slate-700/80 overflow-hidden">
+                                    <div class="h-full rounded-full ${barColor}" style="width:${pct}%"></div>
+                                </div>
+                                <span class="text-sm font-extrabold ${pctColor} w-11 text-right">${pct}%</span>
+                            </div>
+                        </div>`;
                     }
-                    const done = subs.filter(k => d[k]?.done).length;
+                    const done = subs.filter(k => Boolean(d[k]?.done)).length;
                     const pct = Math.round((done / subs.length) * 100);
-                    return `<div class="p-4 rounded-2xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-1.5">
-                        <div class="flex justify-between text-xs font-bold"><span>${name}</span><span class="text-indigo-400">${pct}%</span></div>
-                        ${subs.map(k => `<div class="flex justify-between px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-[11px]"><span>${k === 'Etc' ? '기타(Etc)' : k} <span class="${d[k]?.done ? 'text-emerald-500' : 'text-rose-500'}">(${d[k]?.done ? 'O' : 'X'})</span></span><span class="text-slate-400 truncate max-w-[60%]">${d[k]?.text || '내용 없음'}</span></div>`).join('')}
+                    const barColor = pct === 100 ? 'bg-emerald-400' : 'bg-indigo-400';
+                    const pctColor = pct === 100 ? 'text-emerald-400' : 'text-indigo-400';
+                    return `<div class="p-4 rounded-2xl border border-slate-700/70 bg-slate-900/70 space-y-2">
+                        <div class="flex justify-between items-center gap-3 text-sm font-bold pb-1">
+                            <span>${name}</span>
+                            <div class="flex items-center gap-3 shrink-0">
+                                <div class="w-24 sm:w-28 h-2 rounded-full bg-slate-700/80 overflow-hidden">
+                                    <div class="h-full rounded-full ${barColor}" style="width:${pct}%"></div>
+                                </div>
+                                <span class="${pctColor} w-11 text-right">${pct}%</span>
+                            </div>
+                        </div>
+                        ${subs.map(k => {
+                            const isDone = Boolean(d[k]?.done);
+                            const label = k === 'Etc' ? '기타(Etc)' : k;
+                            return `<div class="flex justify-between items-center gap-3 px-3.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/50 text-xs">
+                                <span class="font-semibold shrink-0">${label} <span class="${isDone ? 'text-emerald-400' : 'text-rose-400'}">(${isDone ? 'O' : 'X'})</span></span>
+                                <span class="text-slate-300 truncate text-right">${d[k]?.text || '내용 없음'}</span>
+                            </div>`;
+                        }).join('')}
                     </div>`;
                 }).join('')}</div>`;
             }).join('') || '<p class="text-xs text-slate-400 text-center py-4">등록된 학생이 없습니다.</p>';
