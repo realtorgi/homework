@@ -6,554 +6,201 @@
     <title>Seattle English Academy - AI 숙제 및 성적 관리</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {}
-            }
-        }
+        tailwind.config = { darkMode: 'class' };
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Noto Sans KR', sans-serif; word-break: keep-all; -webkit-tap-highlight-color: transparent; }
-        .chart-dot { transition: all 0.2s ease-in-out; }
-        .chart-dot:hover { transform: scale(1.4); cursor: pointer; }
-        @keyframes bounce-short {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-6px); }
-        }
-        .animate-bounce-short {
-            animation: bounce-short 1s infinite;
-        }
-        /* 모바일 터치 최적화 입력 방지 */
-        input, select, textarea {
-            font-size: 16px !important; /* iOS 폰트 자동 확대 방지 */
-        }
-        @media (min-width: 640px) {
-            input, select, textarea {
-                font-size: 14px !important;
-            }
-        }
+        body { font-family: 'Noto Sans KR', sans-serif; word-break: keep-all; }
+        input, select, textarea { font-size: 16px !important; }
+        @media (min-width: 640px) { input, select, textarea { font-size: 14px !important; } }
     </style>
 </head>
-<body class="bg-slate-100 dark:bg-slate-900 min-h-screen text-slate-800 dark:text-slate-100 pb-16 transition-colors duration-200">
-
-    <!-- 저녁 9시 이후 미완료 부모 안심 알림 배너 -->
-    <div id="parentAlertBanner" class="hidden bg-rose-600 text-white px-4 py-2.5 text-center text-xs sm:text-sm font-bold shadow-md sticky top-0 z-50 flex items-center justify-center gap-2">
-        <span>🚨 [알림] 저녁 9시가 지났습니다! 오늘 완료하지 못한 숙제가 있는지 확인해 주세요!</span>
-    </div>
-
-    <!-- 상단 고정 헤더 -->
-    <header class="bg-indigo-600 dark:bg-indigo-950 text-white px-3 sm:px-6 py-4 shadow-md border-b dark:border-indigo-900/50 sticky top-0 z-40 transition-colors">
+<body class="bg-slate-100 dark:bg-slate-900 min-h-screen text-slate-800 dark:text-slate-100 pb-16">
+    <header class="bg-indigo-600 dark:bg-indigo-950 text-white px-4 py-4 shadow-md sticky top-0 z-40">
         <div class="max-w-3xl mx-auto space-y-3">
             <div class="flex justify-between items-center">
-                <!-- 로고 클릭 시 메인(체크인)으로 이동 -->
-                <div onclick="goHome()" class="flex items-center gap-2 cursor-pointer hover:opacity-90 transition">
-                    <span class="text-xl sm:text-2xl bg-indigo-700/80 dark:bg-indigo-900/80 p-2 rounded-xl">🏫</span>
+                <div onclick="goHome()" class="flex items-center gap-2 cursor-pointer">
+                    <span class="text-xl bg-indigo-700 p-2 rounded-xl">🏫</span>
                     <div>
-                        <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight">Seattle English Academy</h1>
+                        <h1 class="text-sm sm:text-base font-bold">Seattle English Academy</h1>
                         <p class="text-[10px] text-indigo-200">AI 숙제 및 성적 관리 시스템</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2.5">
-                    <div class="text-right text-[11px] text-indigo-100 leading-tight hidden xs:block">
-                        <p class="font-bold">원장 지남</p>
-                        <p>📞 010-8921-7812</p>
-                    </div>
-                    <!-- 다크 모드 토글 버튼 -->
-                    <button onclick="toggleDarkMode()" id="darkModeToggleBtn" class="p-2.5 bg-indigo-700/60 dark:bg-indigo-900/80 hover:bg-indigo-700 text-amber-300 dark:text-amber-400 rounded-xl text-xs font-bold transition flex items-center gap-1 border border-indigo-400/30 active:scale-95" title="다크 모드 전환">
-                        <span id="darkModeIcon" class="text-sm">🌙</span>
-                    </button>
+                <div class="flex items-center gap-2">
+                    <span id="dbStatusBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-indigo-800 text-indigo-100">연결 확인 중...</span>
+                    <button onclick="toggleDarkMode()" class="p-2 rounded-xl bg-indigo-700 text-amber-300 text-xs font-bold">🌙</button>
                 </div>
             </div>
-
-            <!-- 모드 전환 버튼 -->
-            <div class="grid grid-cols-2 gap-2 pt-1">
-                <button onclick="openTeacherMode()" id="btnTeacherMode" class="py-3 px-3 bg-indigo-900/60 hover:bg-indigo-900 text-white rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all border border-indigo-400/30 active:scale-95 shadow-sm">
-                    🔒 선생님 모드
-                </button>
-                <button onclick="switchMode('student')" id="btnStudentMode" class="py-3 px-3 bg-white dark:bg-slate-800 text-indigo-900 dark:text-indigo-300 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-95">
-                    🎓 학생/학부모 모드
-                </button>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="openTeacherMode()" class="py-2.5 bg-indigo-900/70 hover:bg-indigo-900 rounded-xl font-bold text-xs sm:text-sm border border-indigo-400/30">🔒 선생님 모드</button>
+                <button onclick="switchMode('student')" class="py-2.5 bg-white dark:bg-slate-800 text-indigo-900 dark:text-indigo-200 rounded-xl font-bold text-xs sm:text-sm">🎓 학생/학부모 모드</button>
             </div>
         </div>
     </header>
 
-    <!-- 메인 컨테이너 (모바일 폭 최적화) -->
-    <main class="max-w-3xl mx-auto px-3 sm:px-6 mt-4 sm:mt-6 space-y-4 sm:space-y-6">
-
-        <!-- [1] 학생/학부모 뷰 -->
-        <div id="studentView" class="space-y-4 sm:space-y-6">
-            <!-- 체크인 카드 -->
-            <div class="bg-white dark:bg-slate-800 p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4 transition-colors">
+    <main class="max-w-3xl mx-auto px-3 sm:px-6 mt-5 space-y-5">
+        <!-- 학생 뷰 -->
+        <div id="studentView" class="space-y-5">
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
                 <div>
-                    <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">학생 & 학부모 체크인</h2>
-                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">본인의 학년과 이름을 선택/입력한 뒤 확인을 누르세요!</p>
+                    <h2 class="text-base sm:text-lg font-bold">학생 & 학부모 체크인</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">학년과 이름을 선택/입력한 뒤 확인을 누르세요.</p>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">학년 선택</label>
-                        <select id="gradeSelect" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 font-medium focus:ring-2 focus:ring-indigo-500">
-                            <option value="">-- 학년 선택 --</option>
-                        </select>
+                        <label class="block text-xs font-bold mb-1">학년 선택</label>
+                        <select id="gradeSelect" class="w-full p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm font-semibold"></select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">본인 이름 입력</label>
+                        <label class="block text-xs font-bold mb-1">본인 이름 입력</label>
                         <div class="flex gap-2">
-                            <input type="text" id="studentNameInput" placeholder="이름 입력 (예: 유진)" class="flex-1 p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500">
-                            <button onclick="checkStudentHomework()" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white font-bold text-sm rounded-xl shadow transition shrink-0 active:scale-95">확인</button>
+                            <input id="studentNameInput" list="rosterDatalist" placeholder="예: 나경, 유진" class="flex-1 p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
+                            <datalist id="rosterDatalist"></datalist>
+                            <button onclick="checkStudentHomework()" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm rounded-xl">확인</button>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- 숙제 및 진도 결과 영역 -->
-            <div id="homeworkArea" class="hidden space-y-4 sm:space-y-6">
-                <div class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 flex justify-between items-center transition-colors">
+            <div id="homeworkArea" class="hidden space-y-4">
+                <div class="bg-white dark:bg-slate-800 p-4 rounded-xl border dark:border-slate-700 flex justify-between items-center">
                     <div>
                         <span id="displayStudentInfo" class="text-xs font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 px-2.5 py-1 rounded-full"></span>
-                        <h3 id="displayStudentName" class="font-bold text-slate-900 dark:text-slate-100 text-base sm:text-lg mt-1"></h3>
+                        <h3 id="displayStudentName" class="font-bold text-base sm:text-lg mt-1"></h3>
                     </div>
-                    <button onclick="resetStudentCheckIn()" class="text-xs text-slate-400 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline py-2 px-1">다시 선택</button>
+                    <button onclick="resetStudentCheckIn()" class="text-xs text-slate-400 underline">다시 선택</button>
                 </div>
 
-                <!-- 100% 달성 시 게임 보상 카드 -->
-                <div id="gameRewardBanner" class="hidden bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 p-4 sm:p-5 rounded-2xl text-slate-900 shadow-md border border-amber-300 transition-all">
-                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <span class="text-3xl sm:text-4xl animate-bounce-short">🎮</span>
-                            <div>
-                                <h4 class="font-black text-sm sm:text-base text-slate-900">🎉 축하합니다! 숙제 100% 완료!</h4>
-                                <p class="text-xs sm:text-sm font-semibold text-slate-800">오늘의 학습 임무 완수! 보상으로 미니게임을 즐겨보세요.</p>
-                            </div>
+                <div class="bg-white dark:bg-slate-800 p-4 rounded-xl border dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <span class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-300">📅 조회 주차 선택:</span>
+                    <select id="studentWeekSelect" onchange="onStudentWeekChange()" class="flex-1 p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-xs sm:text-sm font-semibold"></select>
+                </div>
+
+                <div class="bg-white dark:bg-slate-800 rounded-2xl border dark:border-slate-700 overflow-hidden">
+                    <div id="studentTabHeader" class="flex border-b dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50">
+                        <button onclick="switchStudentTab('lesson')" id="tabBtnLesson" class="flex-1 py-3 font-bold text-xs sm:text-sm text-indigo-600 border-b-2 border-indigo-600">📚 수업 진도표</button>
+                        <button onclick="switchStudentTab('homework')" id="tabBtnHomework" class="flex-1 py-3 font-bold text-xs sm:text-sm text-slate-400">✏ 주간 숙제 체크리스트</button>
+                    </div>
+
+                    <div id="studentLessonTabContent" class="p-4 sm:p-5 space-y-3 hidden">
+                        <div id="studentLessonContentArea" class="space-y-3"></div>
+                    </div>
+
+                    <div id="studentHomeworkTabContent" class="p-4 sm:p-5 space-y-4">
+                        <div class="flex justify-between items-center gap-2 flex-wrap">
+                            <span class="text-xs font-bold text-slate-500">📖 영역별 숙제 직접 작성 및 완료 체크</span>
+                            <span id="currentDateStr" class="text-xs font-bold text-indigo-600 dark:text-indigo-400"></span>
                         </div>
-                        <button onclick="openMiniGameModal()" class="w-full sm:w-auto px-4 py-3 bg-slate-900 hover:bg-slate-800 text-amber-300 font-extrabold text-xs sm:text-sm rounded-xl shadow-md transition transform hover:scale-105 shrink-0 flex items-center justify-center gap-1.5 active:scale-95">
-                            <span>🎮 게임 시작하기</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 학생/학부모 전용 리포트 카드 -->
-                <div id="wooseokSpecialSection" class="hidden bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-2xl shadow-sm border border-indigo-200 dark:border-indigo-900 space-y-3 transition-colors">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b dark:border-slate-700 pb-2.5 gap-2">
-                        <h4 class="font-bold text-xs sm:text-sm text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5"><span>📊</span> <span id="reportCardTitleName">학생</span> 맞춤 학습 및 성적 관리 종합 리포트</h4>
-                        <span class="text-[10px] sm:text-xs bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-bold px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-800 self-start sm:self-auto">선생님 AI 분석 실시간 연동됨</span>
-                    </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed" id="reportCardDescription">선생님 모드에서 정밀 분석 및 입력된 학습 데이터가 실시간 연동되어 아래 버튼을 통해 전문 분석 리포트로 제공됩니다.</p>
-                    
-                    <div id="studentReportButtonsContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                        <button id="studentBtnClass" onclick="openDetailModal('class')" class="p-3 bg-indigo-50 dark:bg-slate-700/70 hover:bg-indigo-100 dark:hover:bg-slate-700 text-indigo-900 dark:text-indigo-200 font-bold text-xs sm:text-sm rounded-xl transition border border-indigo-200 dark:border-indigo-800 flex items-center justify-center gap-2 shadow-xs active:scale-95">
-                            📚 현재 수업수준 보기
-                        </button>
-                        <button id="studentBtnMock" onclick="openDetailModal('mock')" class="p-3 bg-indigo-50 dark:bg-slate-700/70 hover:bg-indigo-100 dark:hover:bg-slate-700 text-indigo-900 dark:text-indigo-200 font-bold text-xs sm:text-sm rounded-xl transition border border-indigo-200 dark:border-indigo-800 flex items-center justify-center gap-2 shadow-xs active:scale-95">
-                            📈 모의고사 그래프 보기
-                        </button>
-                        <button id="studentBtnSchool" onclick="openDetailModal('school')" class="p-3 bg-indigo-50 dark:bg-slate-700/70 hover:bg-indigo-100 dark:hover:bg-slate-700 text-indigo-900 dark:text-indigo-200 font-bold text-xs sm:text-sm rounded-xl transition border border-indigo-200 dark:border-indigo-800 flex items-center justify-center gap-2 shadow-xs active:scale-95">
-                            🏫 내신성적 그래프 보기
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 주차 선택 바 -->
-                <div class="bg-white dark:bg-slate-800 p-3.5 sm:p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 transition-colors">
-                    <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-indigo-900 dark:text-indigo-300">
-                        <span>📅</span> <span>조회 주차 선택:</span>
-                    </div>
-                    <select id="studentWeekSelect" onchange="onStudentWeekChange()" class="w-full sm:w-auto flex-1 p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold focus:ring-2 focus:ring-indigo-500">
-                    </select>
-                </div>
-
-                <!-- 탭 메뉴 -->
-                <div id="studentTabContainer" class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors">
-                    <div id="studentTabHeader" class="flex border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
-                        <button onclick="switchStudentTab('lesson')" id="tabBtnLesson" class="flex-1 py-3.5 font-bold text-xs sm:text-sm text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 dark:border-indigo-400 transition">📚 수업 진도표</button>
-                        <button onclick="switchStudentTab('homework')" id="tabBtnHomework" class="flex-1 py-3.5 font-bold text-xs sm:text-sm text-slate-400 dark:text-slate-500 border-b-2 border-transparent transition">✏ 주간 숙제 체크리스트</button>
-                    </div>
-
-                    <!-- 진도표 탭 내용 -->
-                    <div id="studentLessonTabContent" class="p-4 sm:p-5 space-y-4">
-                        <div class="flex items-center justify-between border-b dark:border-slate-700 pb-2.5">
-                            <h4 class="font-bold text-xs sm:text-sm text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5"><span>🗓️</span> 이번 주 핵심 수업 진도 및 교재 범위</h4>
-                            <span class="text-[10px] sm:text-xs bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 px-2.5 py-1 rounded-full font-semibold">Academy Curriculum</span>
-                        </div>
-                        <div id="studentLessonContentArea" class="space-y-3.5"></div>
-                    </div>
-
-                    <!-- 숙제 체크리스트 탭 내용 -->
-                    <div id="studentHomeworkTabContent" class="p-4 sm:p-5 space-y-4 hidden">
-                        <div class="flex justify-between items-center mb-1">
-                            <h4 id="homeworkTabTitle" class="font-bold text-xs text-slate-400 dark:text-slate-500 uppercase tracking-wider">주간 숙제 목록</h4>
-                            <span id="currentDateStr" class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold"></span>
-                        </div>
-                        <div id="homeworkCardsList" class="space-y-3.5"></div>
+                        <p id="docDebugInfo" class="text-[11px] text-slate-400"></p>
+                        <div id="homeworkCardsList" class="space-y-3"></div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- [2] 선생님 관리자 모드 뷰 -->
-        <div id="teacherView" class="hidden space-y-4 sm:space-y-6">
-            <div class="bg-white dark:bg-slate-800 p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-5 transition-colors">
+        <!-- 선생님 뷰 -->
+        <div id="teacherView" class="hidden space-y-5">
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border dark:border-slate-700 space-y-5">
                 <div class="flex justify-between items-center border-b dark:border-slate-700 pb-3">
-                    <div>
-                        <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">🔒 선생님 관리자 모드</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">시험지 다중 사진 업로드 및 성적 종합 관리</p>
-                    </div>
-                    <button onclick="switchMode('student')" class="px-3 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition active:scale-95">나가기</button>
+                    <h2 class="font-bold text-base sm:text-lg">🔒 선생님 관리자 모드</h2>
+                    <button onclick="switchMode('student')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">나가기</button>
                 </div>
-
-                <!-- 관리 대상 선택 -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">관리 학년 선택</label>
-                        <select id="manageClassSelect" onchange="onTeacherClassChange()" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold"></select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">주간 기준 날짜</label>
-                        <input type="date" id="manageDateInput" onchange="updateTeacherDateLabels(); loadTeacherAssignmentForm();" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold">
-                    </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <select id="manageClassSelect" onchange="startTeacherOverviewListener()" class="p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm font-semibold"></select>
+                    <input id="manageDateInput" type="date" onchange="startTeacherOverviewListener()" class="p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm font-semibold">
                 </div>
-
-                <!-- 선생님용 탭 메뉴 -->
-                <div id="teacherActionSection" class="space-y-4">
-                    <div id="teacherTabHeaderContainer" class="flex gap-2 border-b dark:border-slate-700 pb-3 overflow-x-auto">
-                        <button onclick="switchTeacherTab('ls')" id="tTabLs" class="px-4 py-2.5 bg-emerald-600 text-white font-bold text-xs sm:text-sm rounded-xl transition shrink-0 active:scale-95 shadow-xs">📚 수업 진도표 관리</button>
-                        <button onclick="switchTeacherTab('hw')" id="tTabHw" class="px-4 py-2.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs sm:text-sm rounded-xl transition shrink-0 active:scale-95 shadow-xs">✏ 주간 숙제 관리</button>
-                        <button onclick="switchTeacherTab('rep')" id="tTabRep" class="px-4 py-2.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs sm:text-sm rounded-xl transition shrink-0 active:scale-95 shadow-xs">🤖 AI 성적종합 리포트 자동분석</button>
-                    </div>
-
-                    <!-- 1) 진도표 등록/수정 -->
-                    <div id="teacherLessonSection" class="space-y-3.5">
-                        <div class="p-4 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-                            <h3 id="labelTeacherLesson1" class="font-bold text-xs sm:text-sm text-indigo-900 dark:text-indigo-300">1교시 수업 정보</h3>
-                            <div class="space-y-2.5">
-                                <input type="text" id="lesson1Title" placeholder="과목명" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100">
-                                <textarea id="lesson1Desc" rows="2" placeholder="상세 수업 내용 입력..." class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 leading-relaxed"></textarea>
-                                <input type="text" id="lesson1Book" placeholder="교재 범위" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100">
-                            </div>
-                        </div>
-                        <div class="p-4 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-                            <h3 id="labelTeacherLesson2" class="font-bold text-xs sm:text-sm text-indigo-900 dark:text-indigo-300">2교시 수업 정보</h3>
-                            <div class="space-y-2.5">
-                                <input type="text" id="lesson2Title" placeholder="과목명" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100">
-                                <textarea id="lesson2Desc" rows="2" placeholder="상세 수업 내용 입력..." class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 leading-relaxed"></textarea>
-                                <input type="text" id="lesson2Book" placeholder="교재 범위" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100">
-                            </div>
-                        </div>
-                        <div class="p-4 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-                            <h3 id="labelTeacherLesson3" class="font-bold text-xs sm:text-sm text-indigo-900 dark:text-indigo-300">3교시 수업 정보</h3>
-                            <div class="space-y-2.5">
-                                <input type="text" id="lesson3Title" placeholder="과목명" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100">
-                                <textarea id="lesson3Desc" rows="2" placeholder="상세 수업 내용 입력..." class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 leading-relaxed"></textarea>
-                                <input type="text" id="lesson3Book" placeholder="교재 범위" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100">
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <button onclick="copyPreviousWeekLesson()" class="py-3.5 bg-indigo-50 dark:bg-slate-700/70 hover:bg-indigo-100 dark:hover:bg-slate-700 text-indigo-700 dark:text-indigo-300 font-bold text-xs sm:text-sm rounded-xl border border-indigo-200 dark:border-indigo-800 transition active:scale-95 shadow-xs">📋 지난 주 진도표 불러오기</button>
-                            <button onclick="saveLessonProgress()" class="py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow transition active:scale-95">💾 진도표 저장하기</button>
-                        </div>
-                    </div>
-
-                    <!-- 2) 숙제 등록/수정 (초등부 전용) -->
-                    <div id="teacherHwSection" class="space-y-3.5 hidden">
-                        <div id="teacherDailyForm" class="space-y-3">
-                            <p class="text-xs text-indigo-600 dark:text-indigo-400 font-medium">💡 토요일부터 금요일까지 7일 숙제를 줄바꿈으로 입력하세요.</p>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border dark:border-slate-700"><label id="labelSat" class="block font-bold text-xs text-indigo-900 dark:text-indigo-300 mb-1.5">Sat (토)</label><textarea id="hwSat" rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100"></textarea></div>
-                                <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border dark:border-slate-700"><label id="labelSun" class="block font-bold text-xs text-indigo-900 dark:text-indigo-300 mb-1.5">Sun (일)</label><textarea id="hwSun" rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100"></textarea></div>
-                                <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border dark:border-slate-700"><label id="labelMon" class="block font-bold text-xs text-indigo-900 dark:text-indigo-300 mb-1.5">Mon (월)</label><textarea id="hwMon" rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100"></textarea></div>
-                                <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border dark:border-slate-700"><label id="labelTue" class="block font-bold text-xs text-indigo-900 dark:text-indigo-300 mb-1.5">Tue (화)</label><textarea id="hwTue" rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100"></textarea></div>
-                                <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border dark:border-slate-700"><label id="labelWed" class="block font-bold text-xs text-indigo-900 dark:text-indigo-300 mb-1.5">Wed (수)</label><textarea id="hwWed" rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100"></textarea></div>
-                                <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border dark:border-slate-700"><label id="labelThu" class="block font-bold text-xs text-indigo-900 dark:text-indigo-300 mb-1.5">Thu (목)</label><textarea id="hwThu" rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100"></textarea></div>
-                                <div class="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border dark:border-slate-700 sm:col-span-2"><label id="labelFri" class="block font-bold text-xs text-indigo-900 dark:text-indigo-300 mb-1.5">Fri (금)</label><textarea id="hwFri" rows="2" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100"></textarea></div>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <button onclick="copyPreviousWeekHomework()" class="py-3.5 bg-indigo-50 dark:bg-slate-700/70 hover:bg-indigo-100 dark:hover:bg-slate-700 text-indigo-700 dark:text-indigo-300 font-bold text-xs sm:text-sm rounded-xl border border-indigo-200 dark:border-indigo-800 transition active:scale-95 shadow-xs">📋 지난 주 숙제 불러오기</button>
-                            <button onclick="saveHomeworkAssignments()" class="py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow transition active:scale-95">💾 주간 숙제 저장하기</button>
-                        </div>
-                    </div>
-
-                    <!-- 3) AI 성적종합 리포트 자동분석 관리 -->
-                    <div id="teacherReportSection" class="space-y-4 hidden">
-                        <div class="p-4 sm:p-5 bg-gradient-to-br from-indigo-50 to-slate-50 dark:from-slate-900 dark:to-indigo-950/40 rounded-2xl border border-indigo-200 dark:border-indigo-900 space-y-4 shadow-xs">
-                            <div class="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2">
-                                <label class="block font-bold text-xs sm:text-sm text-indigo-900 dark:text-indigo-300">🎯 AI 분석 대상 학생 선택</label>
-                                <select id="teacherReportStudentSelect" onchange="loadTeacherStudentReport()" class="p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold"></select>
-                            </div>
-
-                            <!-- 시험지 사진 다중 업로드 -->
-                            <div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-indigo-100 dark:border-slate-700 space-y-3.5">
-                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                                    <h4 class="font-bold text-xs sm:text-sm text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5"><span>📷</span> 시험지/학습지 사진 다중 업로드 및 번호 분류</h4>
-                                    <span class="text-[10px] sm:text-xs bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold px-2.5 py-1 rounded-full self-start sm:self-auto">AI Gemini OCR 연동</span>
-                                </div>
-                                <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">분류 항목을 선택 후, 시험지 이미지를 첨부하여 AI 스마트 분석을 진행하세요!</p>
-                                
-                                <div class="space-y-2">
-                                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300">이 시험지는 어디에 해당되나요?</label>
-                                    <div class="grid grid-cols-3 gap-2" id="testCategoryButtonsContainer">
-                                        <button type="button" onclick="setTestCategory(1)" id="catBtn1" class="py-2.5 px-2 rounded-xl border text-[11px] sm:text-xs font-bold bg-indigo-600 text-white shadow-sm transition active:scale-95">1. 현재 수업수준</button>
-                                        <button type="button" onclick="setTestCategory(2)" id="catBtn2" class="py-2.5 px-2 rounded-xl border text-[11px] sm:text-xs font-bold bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-600 transition active:scale-95">2. 모의고사 성적</button>
-                                        <button type="button" onclick="setTestCategory(3)" id="catBtn3" class="py-2.5 px-2 rounded-xl border text-[11px] sm:text-xs font-bold bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-600 transition active:scale-95">3. 내신성적</button>
-                                    </div>
-                                </div>
-
-                                <div class="flex flex-col sm:flex-row gap-2.5 items-center pt-1">
-                                    <input type="file" id="testPaperImagesInput" accept="image/*" multiple onchange="handleImageSelection(this)" class="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 dark:file:bg-indigo-950 file:text-indigo-700 dark:file:text-indigo-300 hover:file:bg-indigo-100 dark:hover:file:bg-indigo-900 cursor-pointer border dark:border-slate-700 rounded-xl p-1.5 bg-slate-50 dark:bg-slate-700">
-                                    <button onclick="runAiMultiTestPaperAnalysis(event)" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow transition shrink-0 flex items-center justify-center gap-1.5 active:scale-95">
-                                        ✨ AI 시험지 자동분석 실행
-                                    </button>
-                                </div>
-                                <div id="selectedFilesPreview" class="text-xs text-slate-600 dark:text-slate-300 font-medium"></div>
-                            </div>
-                            
-                            <!-- 1) 현재 수업수준 입력 -->
-                            <div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5" id="reportSection1">
-                                <label class="block font-bold text-xs sm:text-sm text-indigo-700 dark:text-indigo-300" id="labelReport1">📚 1. 현재 수업수준 및 영역별 평가 (수동 수정 가능)</label>
-                                <textarea id="teacherReportClassInfo" rows="5" placeholder="AI 분석 시 자동 채워집니다..." class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 leading-relaxed"></textarea>
-                            </div>
-
-                            <!-- 2) 모의고사 성적관리 입력 -->
-                            <div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5" id="reportSection2">
-                                <label class="block font-bold text-xs sm:text-sm text-indigo-700 dark:text-indigo-300" id="labelReport2">📈 2. 모의고사 성적 (점수/등급/오답패턴)</label>
-                                <textarea id="teacherReportMockScore" rows="3" placeholder="AI 분석 시 자동 채워집니다..." class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 leading-relaxed"></textarea>
-                            </div>
-
-                            <!-- 3) 내신성적 입력 -->
-                            <div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5" id="reportSection3">
-                                <label class="block font-bold text-xs sm:text-sm text-indigo-700 dark:text-indigo-300" id="labelReport3">🏫 3. 내신성적 (점수/등급/등수/서술형분석)</label>
-                                <textarea id="teacherReportSchoolScore" rows="3" placeholder="AI 분석 시 자동 채워집니다..." class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 leading-relaxed"></textarea>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                                <button onclick="saveTeacherStudentReport()" class="py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow transition active:scale-95">💾 성적 리포트 저장하기</button>
-                                <button onclick="generateKakaoNotice()" class="py-3.5 bg-yellow-400 hover:bg-yellow-500 text-yellow-950 font-bold text-xs sm:text-sm rounded-xl shadow transition flex items-center justify-center gap-1.5 active:scale-95">💬 학부모 알림톡 문구 생성</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 학생 명단 관리 -->
-                <div class="space-y-3 pt-4 border-t dark:border-slate-700">
-                    <h3 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100">👥 학년별 학생 명단 관리</h3>
+                <div class="space-y-3 pt-2 border-t dark:border-slate-700">
+                    <h3 class="font-bold text-sm">👥 학년별 학생 명단 관리</h3>
                     <div class="flex flex-col sm:flex-row gap-2">
-                        <select id="adminTargetClass" class="p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold"></select>
-                        <input type="text" id="newStudentNameInput" placeholder="새 학생 이름" class="flex-1 p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100">
-                        <button onclick="addNewStudent()" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm rounded-xl transition shrink-0 active:scale-95">학생 추가</button>
+                        <select id="adminTargetClass" class="p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm font-semibold"></select>
+                        <input id="newStudentNameInput" placeholder="새 학생 이름" class="flex-1 p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
+                        <button onclick="addNewStudent()" class="px-5 py-3 bg-indigo-600 text-white font-bold text-sm rounded-xl">학생 추가</button>
                     </div>
-                    <div id="studentManageList" class="space-y-2.5"></div>
+                    <div id="studentManageList" class="space-y-2"></div>
                 </div>
-
-                <!-- 실시간 전체 현황 -->
-                <div class="space-y-3 pt-4 border-t dark:border-slate-700">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                        <h3 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100">📊 실시간 전체 학생 숙제 검사 현황 (중1 ~ 고3)</h3>
-                        <button onclick="exportToCSV()" class="px-3 py-2 bg-emerald-50 dark:bg-emerald-950 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 font-bold text-xs rounded-xl border border-emerald-200 dark:border-emerald-800 transition active:scale-95">📥 CSV 엑셀 내보내기</button>
-                    </div>
-                    <div id="teacherOverviewList" class="space-y-3.5"></div>
+                <div class="space-y-3 pt-2 border-t dark:border-slate-700">
+                    <h3 class="font-bold text-sm">📊 실시간 전체 학생 숙제 검사 현황</h3>
+                    <div id="teacherOverviewList" class="space-y-3"></div>
                 </div>
             </div>
         </div>
-
-        <!-- 📝 내신 시험대비 기간 전용 바로가기 배너 -->
-        <div id="bottomPrepBanner" class="pt-2">
-            <a href="https://realtorgi.github.io/testprep/" target="_blank" rel="noopener noreferrer" class="block group relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 p-4 sm:p-5 text-white shadow-lg border border-indigo-500/30 hover:shadow-indigo-500/20 hover:scale-[1.01] transition-all duration-300">
-                <div class="flex items-center justify-between relative z-10 gap-3">
-                    <div class="flex items-center gap-3.5">
-                        <div class="p-3 bg-indigo-600/60 dark:bg-indigo-500/30 rounded-xl border border-indigo-400/30 text-2xl group-hover:rotate-6 transition-transform shrink-0">
-                            🎯
-                        </div>
-                        <div>
-                            <span class="inline-block px-2.5 py-0.5 bg-rose-500 text-white font-black text-[10px] rounded-full mb-1 tracking-wider animate-pulse">중간 / 기말고사 한달 집중 대비</span>
-                            <h3 class="font-extrabold text-sm sm:text-base text-amber-300 group-hover:text-amber-200 transition-colors flex items-center gap-1.5 leading-tight">
-                                📖 문경 중고 내신 시험대비 전용 센터 바로가기 <span>➔</span>
-                            </h3>
-                            <p class="text-xs text-indigo-100/80 font-medium mt-0.5">시험 4주 전 맞춤 학습 자료, 기출 분석 및 서술형 대비 스케줄</p>
-                        </div>
-                    </div>
-                    <div class="hidden sm:flex items-center justify-center w-10 h-10 bg-indigo-500/40 rounded-full border border-indigo-300/40 text-white group-hover:bg-amber-400 group-hover:text-slate-900 transition-all shrink-0">
-                        ➜
-                    </div>
-                </div>
-                <div class="absolute -right-8 -bottom-8 w-36 h-36 bg-indigo-500/20 rounded-full blur-2xl group-hover:bg-amber-500/20 transition-all"></div>
-            </a>
-        </div>
-
     </main>
 
-    <!-- 🎮 미니게임 팝업 모달 (모바일 반응형 최적화) -->
-    <div id="miniGameModal" class="hidden fixed inset-0 bg-slate-950/85 z-50 flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-slate-900 text-white rounded-3xl max-w-lg w-full p-4 sm:p-5 space-y-4 shadow-2xl border border-indigo-500/30 overflow-hidden relative">
-            
-            <!-- 상단 헤더 -->
-            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
-                <div class="flex items-center gap-2">
-                    <span class="text-2xl">🕹️</span>
-                    <div>
-                        <h3 class="font-black text-sm sm:text-base text-amber-400"><span id="studentGameRewardTitle">유진</span>이의 100% 숙제 보상 게임</h3>
-                        <p class="text-[11px] text-slate-400">일주일에 1개의 지정된 재미있는 게임이 로테이션됩니다!</p>
-                    </div>
-                </div>
-                <button onclick="closeMiniGameModal()" class="text-slate-400 hover:text-white font-bold text-lg p-2">✕</button>
-            </div>
-
-            <!-- 주차별 3주 로테이션 안내 탭 -->
-            <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-950 rounded-2xl border border-slate-800 text-[11px] sm:text-xs font-bold pointer-events-none opacity-90">
-                <div id="tabFlappy" class="py-2 rounded-xl text-center text-slate-500 transition">1주차: 🏃 Flappy</div>
-                <div id="tabBrick" class="py-2 rounded-xl text-center text-slate-500 transition">2주차: 🧱 블록깨기</div>
-                <div id="tabSnake" class="py-2 rounded-xl text-center text-slate-500 transition">3주차: 🐍 스네이크</div>
-            </div>
-
-            <!-- 게임 Canvas 및 현황 표시 판 -->
-            <div class="relative flex flex-col items-center justify-center bg-slate-950 rounded-2xl p-2 border border-slate-800">
-                <div class="w-full flex justify-between items-center px-3 py-2 text-[11px] sm:text-xs font-bold mb-2 bg-slate-900 rounded-xl border border-slate-800">
-                    <span class="text-indigo-400 hidden xs:inline">게임: <span id="gameTitleDisplay" class="text-amber-400 font-extrabold">Flappy Jump</span></span>
-                    <div class="flex items-center gap-1 bg-rose-950/80 px-2 py-0.5 rounded-lg border border-rose-800/80">
-                        <span class="text-rose-400 font-bold">⏱️</span>
-                        <span id="gameTimerDisplay" class="text-rose-300 font-black tracking-wider">10:00</span>
-                    </div>
-                    <span class="text-amber-400">점수: <span id="gameScoreText" class="text-white font-black text-sm">0</span></span>
-                    <span class="text-emerald-400">최고: <span id="gameHighScoreText" class="text-emerald-300 font-black text-sm">0</span></span>
-                </div>
-
-                <canvas id="gameCanvas" width="420" height="220" class="w-full h-48 sm:h-56 bg-slate-900 rounded-xl border border-indigo-500/20 shadow-inner cursor-pointer touch-none"></canvas>
-
-                <!-- 게임용 모바일 터치 컨트롤 (스네이크 전용 패드) -->
-                <div id="snakeControls" class="hidden grid grid-cols-3 gap-1.5 w-40 mt-2">
-                    <div></div>
-                    <button onclick="setSnakeDir('UP')" class="py-2.5 bg-slate-800 rounded-xl text-sm font-bold border border-slate-700 active:bg-indigo-600">▲</button>
-                    <div></div>
-                    <button onclick="setSnakeDir('LEFT')" class="py-2.5 bg-slate-800 rounded-xl text-sm font-bold border border-slate-700 active:bg-indigo-600">◀</button>
-                    <button onclick="setSnakeDir('DOWN')" class="py-2.5 bg-slate-800 rounded-xl text-sm font-bold border border-slate-700 active:bg-indigo-600">▼</button>
-                    <button onclick="setSnakeDir('RIGHT')" class="py-2.5 bg-slate-800 rounded-xl text-sm font-bold border border-slate-700 active:bg-indigo-600">▶</button>
-                </div>
-
-                <!-- 게임 시작 / 패배 오버레이 -->
-                <div id="gameOverlay" class="absolute inset-0 bg-slate-950/85 backdrop-blur-xs rounded-2xl flex flex-col items-center justify-center space-y-3 p-4 text-center z-10">
-                    <h4 id="overlayTitle" class="text-lg sm:text-xl font-black text-amber-400">🎉 숙제 100% 달성 보상!</h4>
-                    <p id="overlayDesc" class="text-xs text-slate-300 max-w-xs leading-relaxed">이번 주 미니게임 보상이 준비되었습니다!</p>
-                    <button id="startGameBtn" onclick="startSelectedGame()" class="px-6 py-3 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black text-xs sm:text-sm rounded-xl shadow-lg transition transform hover:scale-105 active:scale-95">
-                        🚀 게임 시작하기
-                    </button>
-                </div>
-            </div>
-
-            <div class="flex justify-between items-center text-[11px] text-slate-400 pt-1">
-                <span id="gameControlHelp">💡 조작법: 화면을 터치하거나 클릭하여 점프!</span>
-                <button onclick="closeMiniGameModal()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl transition">닫기</button>
+    <!-- 비밀번호 모달 -->
+    <div id="passwordModal" class="hidden fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-6 space-y-4">
+            <h3 class="font-bold text-base">🔒 선생님 모드 인증</h3>
+            <input id="modalPasswordInput" type="password" placeholder="비밀번호 (1234)" onkeydown="if(event.key==='Enter')confirmPasswordModal()" class="w-full p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="closePasswordModal()" class="py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold">취소</button>
+                <button onclick="confirmPasswordModal()" class="py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">확인</button>
             </div>
         </div>
     </div>
 
-    <!-- 전문 상세 분석 대시보드 팝업 모달 -->
-    <div id="wooseokDetailModal" class="hidden fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 z-50 flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-700 max-h-[92vh] overflow-y-auto">
-            <div class="flex justify-between items-center border-b dark:border-slate-700 pb-3">
-                <div>
-                    <h3 id="modalTitleText" class="font-bold text-sm sm:text-base text-indigo-900 dark:text-indigo-300">📈 전문 상세 학습 분석 리포트</h3>
-                    <p id="modalSubText" class="text-xs text-slate-500 dark:text-slate-400">Seattle English Academy 진단 시스템</p>
-                </div>
-                <button onclick="closeDetailModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold text-lg p-2">✕</button>
-            </div>
-            
-            <div id="modalBodyContent" class="space-y-4 text-xs sm:text-sm"></div>
-
-            <button onclick="closeDetailModal()" class="w-full py-3.5 bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white font-bold text-xs sm:text-sm rounded-xl transition shadow active:scale-95">분석 리포트 닫기</button>
-        </div>
-    </div>
-
-    <!-- 학부모 카카오톡 알림 문구 모달 -->
-    <div id="kakaoNoticeModal" class="hidden fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 z-50 flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-4 sm:p-5 space-y-4 shadow-xl border border-slate-200 dark:border-slate-700">
-            <div class="flex justify-between items-center border-b dark:border-slate-700 pb-2.5">
-                <h3 class="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 flex items-center gap-1.5">💬 학부모 알림톡 문구</h3>
-                <button onclick="closeKakaoNoticeModal()" class="text-slate-400 font-bold text-base p-2">✕</button>
-            </div>
-            <textarea id="kakaoNoticeText" rows="10" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-600 text-xs sm:text-sm bg-slate-50 dark:bg-slate-700 text-slate-800 dark:text-slate-100 leading-relaxed font-medium focus:ring-2 focus:ring-yellow-400"></textarea>
-            <button onclick="copyKakaoNoticeText()" class="w-full py-3 bg-yellow-400 hover:bg-yellow-500 text-yellow-950 font-bold text-xs sm:text-sm rounded-xl transition shadow active:scale-95">📋 알림 문구 클립보드 복사</button>
-        </div>
-    </div>
-
-    <!-- 비밀번호 보안 모달 -->
-    <div id="passwordModal" class="hidden fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 z-50 flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-5 sm:p-6 space-y-4 shadow-xl border border-slate-200 dark:border-slate-700">
-            <div>
-                <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100">🔒 선생님 모드 인증</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">선생님 모드 비밀번호를 입력하세요.</p>
-            </div>
-            <input type="password" id="modalPasswordInput" placeholder="비밀번호 입력" class="w-full p-3.5 rounded-xl border border-slate-300 dark:border-slate-600 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500">
-            <div class="grid grid-cols-2 gap-2.5 pt-1">
-                <button onclick="closePasswordModal()" class="py-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm rounded-xl transition active:scale-95">취소</button>
-                <button onclick="confirmPasswordModal()" class="py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm rounded-xl transition active:scale-95">확인</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 커스텀 알림 모달 -->
-    <div id="customAlertModal" class="hidden fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 z-50 flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-5 sm:p-6 space-y-4 shadow-xl border border-slate-200 dark:border-slate-700 text-center">
-            <div class="text-3xl">💬</div>
-            <div>
-                <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100">알림 메시지</h3>
-                <p id="customAlertText" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed"></p>
-            </div>
-            <button onclick="closeCustomAlert()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm rounded-xl transition shadow active:scale-95">확인</button>
-        </div>
-    </div>
-
-    <!-- 커스텀 확인(Confirm) 모달 -->
-    <div id="customConfirmModal" class="hidden fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 z-50 flex items-center justify-center p-3 sm:p-4">
-        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-5 sm:p-6 space-y-4 shadow-xl border border-slate-200 dark:border-slate-700 text-center">
-            <div class="text-3xl">❓</div>
-            <div>
-                <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100">확인 요청</h3>
-                <p id="customConfirmText" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed"></p>
-            </div>
-            <div class="grid grid-cols-2 gap-2.5 pt-1">
-                <button onclick="resolveCustomConfirm(false)" class="py-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm rounded-xl transition active:scale-95">취소</button>
-                <button onclick="resolveCustomConfirm(true)" class="py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm rounded-xl transition active:scale-95">확인</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 다크 모드 토글 스크립트 -->
     <script>
-        function applyDarkMode(isDark) {
-            if (isDark) {
-                document.documentElement.classList.add('dark');
-                document.getElementById('darkModeIcon').innerText = '☀️';
-            } else {
-                document.documentElement.classList.remove('dark');
-                document.getElementById('darkModeIcon').innerText = '🌙';
-            }
-        }
+        const gradeOrder = ['초5', '초6', '중1', '중2', '중3', '고1', '고2', '고3'];
+        const dayKeys = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+        const CACHE_KEY = 'sea_homework_roster_cache_v2';
 
         function toggleDarkMode() {
-            const isCurrentlyDark = document.documentElement.classList.contains('dark');
-            const newDarkState = !isCurrentlyDark;
-            applyDarkMode(newDarkState);
-            localStorage.setItem('theme', newDarkState ? 'dark' : 'light');
+            const next = !document.documentElement.classList.contains('dark');
+            document.documentElement.classList.toggle('dark', next);
+            try { localStorage.setItem('theme', next ? 'dark' : 'light'); } catch (e) {}
+        }
+        (function(){
+            try {
+                const s = localStorage.getItem('theme');
+                if (s === 'dark' || s === 'light') document.documentElement.classList.toggle('dark', s === 'dark');
+            } catch (e) {}
+        })();
+
+        function getKstTodayStr() {
+            const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+            const p = k => parts.find(x => x.type === k)?.value || '';
+            return `${p('year')}-${p('month')}-${p('day')}`;
+        }
+        function formatKoreanDateLabel(dateStr) {
+            const d = new Date(`${dateStr}T12:00:00Z`);
+            const koDays = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+            return `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${koDays[d.getUTCDay()]}`;
+        }
+        function normalizeRoster(raw) {
+            const out = {};
+            gradeOrder.forEach(g => { out[g] = Array.isArray(raw?.[g]) ? raw[g].map(s => String(s).trim()).filter(Boolean) : []; });
+            return out;
+        }
+        function loadCache() {
+            try { const r = localStorage.getItem(CACHE_KEY); return r ? normalizeRoster(JSON.parse(r)) : null; } catch (e) { return null; }
+        }
+        function saveCache(d) {
+            try { localStorage.setItem(CACHE_KEY, JSON.stringify(normalizeRoster(d))); } catch (e) {}
         }
 
-        (function initTheme() {
-            const savedTheme = localStorage.getItem('theme');
-            if (savedTheme === 'dark') {
-                applyDarkMode(true);
-            } else if (savedTheme === 'light') {
-                applyDarkMode(false);
-            } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                applyDarkMode(true);
-            } else {
-                applyDarkMode(false);
+        window.openTeacherMode = () => document.getElementById('passwordModal').classList.remove('hidden');
+        window.closePasswordModal = () => { document.getElementById('passwordModal').classList.add('hidden'); document.getElementById('modalPasswordInput').value = ''; };
+        window.confirmPasswordModal = () => {
+            if (document.getElementById('modalPasswordInput').value.trim() !== '1234') return alert('비밀번호가 올바르지 않습니다.');
+            window.closePasswordModal();
+            window.switchMode('teacher');
+        };
+        window.switchMode = (mode) => {
+            const isT = mode === 'teacher';
+            document.getElementById('studentView').classList.toggle('hidden', isT);
+            document.getElementById('teacherView').classList.toggle('hidden', !isT);
+            if (isT) {
+                if (!document.getElementById('manageDateInput').value) document.getElementById('manageDateInput').value = getKstTodayStr();
+                window.refreshAllRosterUI?.();
+                window.startTeacherOverviewListener?.();
             }
-        })();
+        };
+        window.goHome = () => { window.switchMode('student'); window.resetStudentCheckIn?.(); };
     </script>
 
-    <!-- Firebase 및 데이터 처리 스크립트 -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDJDQcwOb8K99E1m03YvvaTh_d549nkYrY",
@@ -565,2152 +212,238 @@
         };
 
         const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
         const db = getFirestore(app);
+        const todayStr = getKstTodayStr();
 
-        const gradeOrder = ['초5', '초6', '중1', '중2', '중3', '고1', '고2', '고3'];
-        const dayKeys = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+        let currentClassData = normalizeRoster(loadCache() || {});
+        let activeStudentName = '';
+        let unsubStudent = null;
+        let unsubOverview = null;
 
-        // 요청하신 현재 확정 명단 (초5 없음, 중2 혜원/건형 추가, 중3 예준 추가, 고1 우석 제거, 고3 없음)
-        const initialRosterData = {
-            "초5": [],
-            "초6": ["John", "Doyun", "Jia"],
-            "중1": ["수혁", "태영"],
-            "중2": ["윤영", "혜인", "유민", "유진", "주원", "혜원", "건형"],
-            "중3": ["서윤", "예준"],
-            "고1": ["수현", "태욱", "나경", "소연"],
-            "고2": ["동현", "규민"],
-            "고3": []
-        };
+        const authReady = signInAnonymously(auth).catch(() => null);
+        async function ensureAuth() { try { await authReady; } catch (e) {} }
 
-        // 구버전 기본 명단 패턴 감지 (기존 데이터가 예전 초기값으로 되돌아가 있던 경우 1회성 마이그레이션용)
-        const legacyDefaultRoster = {
-            "초5": ["Rije", "Riahn", "Elin"],
-            "초6": ["John", "Doyun", "Jia"],
-            "중1": ["수혁", "태영"],
-            "중2": ["윤영", "혜인", "유민", "유진", "주원"],
-            "중3": ["서윤"],
-            "고1": ["수현", "우석", "태욱", "나경", "소연"],
-            "고2": ["동현", "규민"],
-            "고3": ["휘준", "리후", "영아"]
-        };
+        function getWeekSatKey(dateStr) {
+            const d = new Date(`${dateStr}T12:00:00Z`);
+            const offset = (d.getUTCDay() + 1) % 7;
+            d.setUTCDate(d.getUTCDate() - offset);
+            return d.toISOString().slice(0, 10);
+        }
+        function formatWeekRangeLabel(satKey, offsetIdx) {
+            const start = new Date(`${satKey}T12:00:00Z`);
+            const end = new Date(start);
+            end.setUTCDate(start.getUTCDate() + 6);
+            const fmt = d => `${d.getUTCFullYear()}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')}`;
+            const endShort = `${String(end.getUTCMonth() + 1).padStart(2, '0')}.${String(end.getUTCDate()).padStart(2, '0')}`;
+            const suffix = offsetIdx === 0 ? ' (이번 주)' : offsetIdx === -1 ? ' (지난 주)' : '';
+            return `${fmt(start)} ~ ${endShort}${suffix}`;
+        }
 
-        const LOCAL_STORAGE_ROSTER_KEY = 'seattle_academy_roster_v2';
-        let currentClassData = {};
-        let isRosterMigrated = false;
-        let activeStudentName = "유진";
-        let selectedTestCategory = 1;
-        let unsubscribeClassData = null;
-        let unsubscribeStudent = null;
-        let unsubscribeTeacherOverview = null;
-        let unsubscribeTeacherAssign = null;
-        let unsubscribeTeacherLesson = null;
-        let unsubscribeReportDoc = null;
-        let unsubscribeStudentReportSync = null;
+        function refreshAllRosterUI() {
+            const gSel = document.getElementById('gradeSelect');
+            const mSel = document.getElementById('manageClassSelect');
+            const aSel = document.getElementById('adminTargetClass');
+            const prevG = gSel.value, prevM = mSel.value, prevA = aSel.value;
+            gSel.innerHTML = '<option value="">-- 학년 선택 --</option>' + gradeOrder.map(g => `<option value="${g}">${g}</option>`).join('');
+            const opts = gradeOrder.map(g => `<option value="${g}">${g}</option>`).join('');
+            mSel.innerHTML = opts; aSel.innerHTML = opts;
+            if (gradeOrder.includes(prevG)) gSel.value = prevG;
+            if (gradeOrder.includes(prevM)) mSel.value = prevM;
+            if (gradeOrder.includes(prevA)) aSel.value = prevA;
 
-        const todayStr = new Date().toISOString().split('T')[0];
+            const names = Array.from(new Set(gradeOrder.flatMap(g => currentClassData[g] || [])));
+            document.getElementById('rosterDatalist').innerHTML = names.map(n => `<option value="${n}"></option>`).join('');
 
-        window.showAlert = function(message) {
-            const modal = document.getElementById('customAlertModal');
-            const textEl = document.getElementById('customAlertText');
-            if(textEl) textEl.innerText = message;
-            if(modal) modal.classList.remove('hidden');
-        };
+            document.getElementById('studentManageList').innerHTML = gradeOrder.map(cls => `
+                <div class="p-3 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex flex-wrap gap-1.5 items-center">
+                    <span class="text-xs font-bold text-indigo-500 mr-2">${cls}</span>
+                    ${(currentClassData[cls] || []).map(s => `<span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 border dark:border-slate-600 text-xs font-semibold">${s} <button onclick="deleteStudent('${cls}','${s}')" class="text-rose-500 ml-1 font-bold">×</button></span>`).join('') || '<span class="text-xs text-slate-400">등록된 학생이 없습니다.</span>'}
+                </div>
+            `).join('');
+        }
+        window.refreshAllRosterUI = refreshAllRosterUI;
 
-        window.closeCustomAlert = function() {
-            const modal = document.getElementById('customAlertModal');
-            if(modal) modal.classList.add('hidden');
-        };
-
-        let confirmResolver = null;
-        window.showConfirm = function(message) {
-            return new Promise((resolve) => {
-                confirmResolver = resolve;
-                const modal = document.getElementById('customConfirmModal');
-                const textEl = document.getElementById('customConfirmText');
-                if (textEl) textEl.innerText = message;
-                if (modal) modal.classList.remove('hidden');
+        ensureAuth().then(() => {
+            onSnapshot(doc(db, 'settings', 'classData'), (snap) => {
+                const badge = document.getElementById('dbStatusBadge');
+                if (snap.exists()) {
+                    const norm = normalizeRoster(snap.data());
+                    const hasStudent = gradeOrder.some(g => norm[g].length > 0);
+                    if (hasStudent || !gradeOrder.some(g => currentClassData[g].length > 0)) {
+                        currentClassData = norm;
+                        saveCache(norm);
+                        refreshAllRosterUI();
+                    }
+                    badge.textContent = 'Firestore 연결됨';
+                } else {
+                    badge.textContent = '명단 문서 없음';
+                }
+            }, (err) => {
+                document.getElementById('dbStatusBadge').textContent = `권한오류: ${err.code || 'err'}`;
             });
-        };
-
-        window.resolveCustomConfirm = function(result) {
-            const modal = document.getElementById('customConfirmModal');
-            if (modal) modal.classList.add('hidden');
-            if (confirmResolver) {
-                confirmResolver(result);
-                confirmResolver = null;
-            }
-        };
-
-        function getWeekSatKey(dateString) {
-            const d = new Date(dateString + 'T00:00:00');
-            const day = d.getDay();
-            let diff = (day === 6) ? 0 : -(day + 1);
-            const sat = new Date(d);
-            sat.setDate(d.getDate() + diff);
-            const tYear = sat.getFullYear();
-            const tMonth = String(sat.getMonth() + 1).padStart(2, '0');
-            const tDay = String(sat.getDate()).padStart(2, '0');
-            return `${tYear}-${tMonth}-${tDay}`;
-        }
-
-        function getRecentSatKeys(count = 8) {
-            const list = [];
-            let current = new Date();
-            let satKey = getWeekSatKey(current.toISOString().split('T')[0]);
-            
-            for (let i = 0; i < count; i++) {
-                const satDate = new Date(satKey + 'T00:00:00');
-                const endOfWeek = new Date(satDate);
-                endOfWeek.setDate(satDate.getDate() + 6);
-
-                const label = `${satDate.getFullYear()}.${String(satDate.getMonth() + 1).padStart(2, '0')}.${String(satDate.getDate()).padStart(2, '0')} ~ ${String(endOfWeek.getMonth() + 1).padStart(2, '0')}.${String(endOfWeek.getDate()).padStart(2, '0')} (${i === 0 ? '이번 주' : i + '주 전'})`;
-                
-                list.push({ satKey, label });
-
-                satDate.setDate(satDate.getDate() - 7);
-                const pY = satDate.getFullYear();
-                const pM = String(satDate.getMonth() + 1).padStart(2, '0');
-                const pD = String(satDate.getDate()).padStart(2, '0');
-                satKey = `${pY}-${pM}-${pD}`;
-            }
-            return list;
-        }
+        });
 
         function initStudentWeekSelect() {
-            const select = document.getElementById('studentWeekSelect');
-            if (!select) return;
-            const prevVal = select.value;
-            select.innerHTML = '';
-            const recentWeeks = getRecentSatKeys(10);
-            recentWeeks.forEach(w => {
-                const opt = document.createElement('option');
-                opt.value = w.satKey;
-                opt.textContent = w.label;
-                select.appendChild(opt);
-            });
-            if (prevVal) select.value = prevVal;
+            const sel = document.getElementById('studentWeekSelect');
+            const baseSat = new Date(`${getWeekSatKey(todayStr)}T12:00:00Z`);
+            const opts = [];
+            for (let i = -4; i <= 1; i++) {
+                const d = new Date(baseSat); d.setUTCDate(baseSat.getUTCDate() + i * 7);
+                const key = d.toISOString().slice(0, 10);
+                opts.push(`<option value="${key}" ${i === 0 ? 'selected' : ''}>${formatWeekRangeLabel(key, i)}</option>`);
+            }
+            sel.innerHTML = opts.join('');
+            document.getElementById('currentDateStr').textContent = formatKoreanDateLabel(todayStr);
         }
 
-        function getWeekDays(dateString) {
-            const satKey = getWeekSatKey(dateString);
-            const sat = new Date(satKey + 'T00:00:00');
-            const results = [];
-            for (let i = 0; i < 7; i++) {
-                const target = new Date(sat);
-                target.setDate(sat.getDate() + i);
-                const tYear = target.getFullYear();
-                const tMonth = String(target.getMonth() + 1).padStart(2, '0');
-                const tDay = String(target.getDate()).padStart(2, '0');
-                const monthDay = `${target.getMonth() + 1}월 ${target.getDate()}일`;
-                const weekDayNames = ['토', '일', '월', '화', '수', '목', '금'];
-                results.push({
-                    key: dayKeys[i],
-                    label: `${monthDay} (${weekDayNames[i]})`,
-                    dateStr: `${tYear}-${tMonth}-${tDay}`
-                });
-            }
-            return results;
-        }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            document.getElementById('manageDateInput').value = todayStr;
-            updateDateDisplay();
-            updateTeacherDateLabels();
-            initClassDataSync();
-
-            document.getElementById('studentNameInput').addEventListener('keypress', (e) => {
-                if (e.key === 'Enter') checkStudentHomework();
-            });
-
-            document.getElementById('modalPasswordInput').addEventListener('keypress', (e) => {
-                if (e.key === 'Enter') confirmPasswordModal();
-            });
-
-            const hour = new Date().getHours();
-            if (hour >= 21 || hour < 6) {
-                const banner = document.getElementById('parentAlertBanner');
-                if (banner) banner.classList.remove('hidden');
-            }
-        });
-
-        window.goHome = function() {
-            switchMode('student');
-            resetStudentCheckIn();
-            document.getElementById('gradeSelect').value = "";
-        };
-
-        function updateDateDisplay() {
-            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
-            document.getElementById('currentDateStr').innerText = new Date().toLocaleDateString('ko-KR', options);
-        }
-
-        function updateTeacherDateLabels() {
-            const dateVal = document.getElementById('manageDateInput').value;
-            const weekDays = getWeekDays(dateVal);
-            weekDays.forEach(wd => {
-                const el = document.getElementById(`label${wd.key}`);
-                if (el) {
-                    const dayNameMap = { Sat: '토', Sun: '일', Mon: '월', Tue: '화', Wed: '수', Thu: '목', Fri: '금' };
-                    el.innerText = `${wd.key} (${dayNameMap[wd.key]}) - ${wd.label}`;
-                }
-            });
-        }
-
-        function getSortedGrades(dataObj) {
-            const keys = Object.keys(dataObj);
-            return keys.sort((a, b) => {
-                const idxA = gradeOrder.indexOf(a);
-                const idxB = gradeOrder.indexOf(b);
-                if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-                if (idxA !== -1) return -1;
-                if (idxB !== -1) return 1;
-                return a.localeCompare(b);
-            });
-        }
-
-        // 데이터 정규화: 학년 배열이 비어 있더라도 절대 초기값으로 덮어쓰지 않고 빈 배열([]) 그대로 유지
-        function normalizeRosterData(rawData) {
-            const normalized = {};
-            gradeOrder.forEach((grade) => {
-                normalized[grade] = Array.isArray(rawData?.[grade]) ? [...rawData[grade]] : [];
-            });
-            if (rawData && typeof rawData === 'object') {
-                Object.keys(rawData).forEach((key) => {
-                    if (!(key in normalized) && Array.isArray(rawData[key])) {
-                        normalized[key] = [...rawData[key]];
-                    }
-                });
-            }
-            return normalized;
-        }
-
-        // 두 명단이 완전히 동일한지 비교 (구버전 초기값 감지용)
-        function isSameRoster(a, b) {
-            return gradeOrder.every((g) => {
-                const arrA = Array.isArray(a?.[g]) ? a[g] : [];
-                const arrB = Array.isArray(b?.[g]) ? b[g] : [];
-                if (arrA.length !== arrB.length) return false;
-                return arrA.every((val, idx) => val === arrB[idx]);
-            });
-        }
-
-        // 로컬 캐시 백업 저장 (네트워크 지연/오프라인 시에도 변경 사항 유실 방지)
-        function saveRosterToLocalCache(rosterObj) {
-            try {
-                localStorage.setItem(LOCAL_STORAGE_ROSTER_KEY, JSON.stringify(rosterObj));
-            } catch (e) {
-                console.warn('로컬 백업 저장 실패:', e);
-            }
-        }
-
-        function loadRosterFromLocalCache() {
-            try {
-                const saved = localStorage.getItem(LOCAL_STORAGE_ROSTER_KEY);
-                if (!saved) return null;
-                return normalizeRosterData(JSON.parse(saved));
-            } catch (e) {
-                return null;
-            }
-        }
-
-        // Firestore 및 로컬 캐시 양방향 영구 동기화
-        function initClassDataSync() {
-            // 1. 초기 렌더링 즉시 반영을 위해 로컬 캐시 우선 로드
-            const cachedRoster = loadRosterFromLocalCache();
-            if (cachedRoster) {
-                currentClassData = cachedRoster;
-                refreshAllUI();
-            }
-
-            const classDocRef = doc(db, "settings", "classData");
-            unsubscribeClassData = onSnapshot(classDocRef, async (docSnap) => {
-                try {
-                    if (!docSnap.exists()) {
-                        // Firestore 문서가 전혀 없는 경우에만 확정 명단으로 최초 1회 생성
-                        const seedData = normalizeRosterData(initialRosterData);
-                        currentClassData = seedData;
-                        saveRosterToLocalCache(seedData);
-                        await setDoc(classDocRef, {
-                            ...seedData,
-                            _rosterVersion: 2,
-                            _updatedAt: new Date().toISOString()
-                        });
-                        refreshAllUI();
-                        return;
-                    }
-
-                    const rawData = docSnap.data() || {};
-                    const normalizedData = normalizeRosterData(rawData);
-
-                    // 기존 DB가 아직 구버전 초기 명단(v1) 상태 그대로 멈춰있는 경우, 요청하신 5가지 변경사항이 반영된 명단으로 1회 자동 업데이트
-                    if (!rawData._rosterVersion && !isRosterMigrated && isSameRoster(normalizedData, legacyDefaultRoster)) {
-                        isRosterMigrated = true;
-                        const upgradedData = normalizeRosterData(initialRosterData);
-                        currentClassData = upgradedData;
-                        saveRosterToLocalCache(upgradedData);
-                        await setDoc(classDocRef, {
-                            ...upgradedData,
-                            _rosterVersion: 2,
-                            _updatedAt: new Date().toISOString()
-                        });
-                        refreshAllUI();
-                        return;
-                    }
-
-                    // 이미 저장된 사용자 명단이 있으면 어떠한 경우에도 초기값으로 되돌리지 않고 그대로 유지
-                    currentClassData = normalizedData;
-                    saveRosterToLocalCache(normalizedData);
-                    refreshAllUI();
-                } catch (err) {
-                    console.error("명단 동기화 오류:", err);
-                }
-            }, (error) => {
-                console.error("Firestore 실시간 리스너 오류:", error);
-                if (Object.keys(currentClassData).length === 0) {
-                    currentClassData = cachedRoster || normalizeRosterData(initialRosterData);
-                    refreshAllUI();
-                }
-            });
-        }
-
-        function refreshAllUI() {
-            initGradeSelect();
-            initTeacherClassSelects();
-            renderStudentManageList();
-            initTeacherReportStudentSelect();
-            if (!document.getElementById('teacherView').classList.contains('hidden')) {
-                startTeacherOverviewListener();
-                loadTeacherAssignmentForm();
-            }
-        }
-
-        function initGradeSelect() {
-            const select = document.getElementById('gradeSelect');
-            const currentGrade = select.value;
-            select.innerHTML = '<option value="">-- 학년 선택 --</option>';
-            const sortedGrades = getSortedGrades(currentClassData);
-            sortedGrades.forEach(className => {
-                const opt = document.createElement('option');
-                opt.value = className;
-                opt.textContent = className;
-                select.appendChild(opt);
-            });
-            select.value = currentGrade;
-        }
-
-        function initTeacherClassSelects() {
-            const manageSelect = document.getElementById('manageClassSelect');
-            const adminTargetClass = document.getElementById('adminTargetClass');
-            const prevSelected = manageSelect.value;
-            const prevAdminSelected = adminTargetClass.value;
-            manageSelect.innerHTML = '';
-            adminTargetClass.innerHTML = '';
-
-            const sortedGrades = getSortedGrades(currentClassData);
-            sortedGrades.forEach(className => {
-                const opt1 = document.createElement('option');
-                opt1.value = className;
-                opt1.textContent = className;
-                manageSelect.appendChild(opt1);
-
-                const opt2 = document.createElement('option');
-                opt2.value = className;
-                opt2.textContent = className;
-                adminTargetClass.appendChild(opt2);
-            });
-
-            if (sortedGrades.includes(prevSelected)) {
-                manageSelect.value = prevSelected;
-            }
-            if (sortedGrades.includes(prevAdminSelected)) {
-                adminTargetClass.value = prevAdminSelected;
-            }
-            onTeacherClassChange();
-        }
-
-        window.onTeacherClassChange = function() {
-            const className = document.getElementById('manageClassSelect').value;
-            const l1 = document.getElementById('labelTeacherLesson1');
-            const l2 = document.getElementById('labelTeacherLesson2');
-            const l3 = document.getElementById('labelTeacherLesson3');
-            const btnHw = document.getElementById('tTabHw');
-
-            const isElem = className.startsWith('초');
-            const isMiddle = className.startsWith('중');
-
-            if (!isElem) {
-                if (btnHw) btnHw.style.display = 'none';
-                if (!document.getElementById('teacherHwSection').classList.contains('hidden')) {
-                    switchTeacherTab('ls');
-                }
-            } else {
-                if (btnHw) btnHw.style.display = 'block';
-            }
-
-            const sec2 = document.getElementById('reportSection2');
-            const sec3 = document.getElementById('reportSection3');
-            const btnCat2 = document.getElementById('catBtn2');
-            const btnCat3 = document.getElementById('catBtn3');
-
-            if (isElem) {
-                if (sec2) sec2.style.display = 'none';
-                if (sec3) sec3.style.display = 'none';
-                if (btnCat2) btnCat2.style.display = 'none';
-                if (btnCat3) btnCat3.style.display = 'none';
-                setTestCategory(1);
-            } else if (isMiddle) {
-                if (sec2) sec2.style.display = 'none';
-                if (sec3) sec3.style.display = 'block';
-                if (btnCat2) btnCat2.style.display = 'none';
-                if (btnCat3) btnCat3.style.display = 'block';
-                if (selectedTestCategory === 2) setTestCategory(1);
-            } else {
-                if (sec2) sec2.style.display = 'block';
-                if (sec3) sec3.style.display = 'block';
-                if (btnCat2) btnCat2.style.display = 'block';
-                if (btnCat3) btnCat3.style.display = 'block';
-            }
-
-            if (className === '초5') {
-                if(l1) l1.innerText = "1교시 수업 정보 (Thur)";
-                if(l2) l2.innerText = "2교시 수업 정보 (Sat)";
-                if(l3) l3.innerText = "3교시 수업 정보 (Sat)";
-            } else if (className === '초6') {
-                if(l1) l1.innerText = "1교시 수업 정보 (Tue)";
-                if(l2) l2.innerText = "2교시 수업 정보 (Thur)";
-                if(l3) l3.innerText = "3교시 수업 정보 (Sat)";
-            } else {
-                if(l1) l1.innerText = "1교시 수업 정보";
-                if(l2) l2.innerText = "2교시 수업 정보";
-                if(l3) l3.innerText = "3교시 수업 정보";
-            }
-
-            initTeacherReportStudentSelect();
-            loadTeacherAssignmentForm();
-        };
-
-        window.initTeacherReportStudentSelect = function() {
-            const select = document.getElementById('teacherReportStudentSelect');
-            const manageClassSelect = document.getElementById('manageClassSelect');
-            const selectedClass = manageClassSelect ? manageClassSelect.value : '';
-            const prevStudent = select.value;
-            select.innerHTML = '';
-
-            const students = currentClassData[selectedClass] || [];
-            students.forEach(student => {
-                const opt = document.createElement('option');
-                opt.value = student;
-                opt.textContent = `[${selectedClass}] ${student}`;
-                select.appendChild(opt);
-            });
-
-            if (select.options.length === 0) {
-                const sortedGrades = getSortedGrades(currentClassData);
-                sortedGrades.forEach(className => {
-                    const stList = currentClassData[className] || [];
-                    stList.forEach(student => {
-                        const opt = document.createElement('option');
-                        opt.value = student;
-                        opt.textContent = `[${className}] ${student}`;
-                        select.appendChild(opt);
-                    });
-                });
-            }
-
-            if ([...select.options].some(o => o.value === prevStudent)) {
-                select.value = prevStudent;
-            }
-
-            loadTeacherStudentReport();
-        };
-
-        window.setTestCategory = function(catNum) {
-            selectedTestCategory = catNum;
-            for (let i = 1; i <= 3; i++) {
-                const btn = document.getElementById(`catBtn${i}`);
-                if (!btn) continue;
-                if (i === catNum) {
-                    btn.className = "py-2.5 px-2 rounded-xl border text-[11px] sm:text-xs font-bold bg-indigo-600 text-white shadow-sm transition active:scale-95";
-                } else {
-                    btn.className = "py-2.5 px-2 rounded-xl border text-[11px] sm:text-xs font-bold bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-600 transition active:scale-95";
-                }
-            }
-        };
-
-        window.switchStudentTab = function(tabName) {
-            const btnHw = document.getElementById('tabBtnHomework');
-            const btnLs = document.getElementById('tabBtnLesson');
-            const contentHw = document.getElementById('studentHomeworkTabContent');
-            const contentLs = document.getElementById('studentLessonTabContent');
-
-            if (tabName === 'lesson') {
-                btnLs.className = 'flex-1 py-3.5 font-bold text-xs sm:text-sm text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 dark:border-indigo-400 transition';
-                btnHw.className = 'flex-1 py-3.5 font-bold text-xs sm:text-sm text-slate-400 dark:text-slate-500 border-b-2 border-transparent transition';
-                contentLs.classList.remove('hidden');
-                contentHw.classList.add('hidden');
-            } else {
-                btnHw.className = 'flex-1 py-3.5 font-bold text-xs sm:text-sm text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 dark:border-indigo-400 transition';
-                btnLs.className = 'flex-1 py-3.5 font-bold text-xs sm:text-sm text-slate-400 dark:text-slate-500 border-b-2 border-transparent transition';
-                contentHw.classList.remove('hidden');
-                contentLs.classList.add('hidden');
-            }
-        };
-
-        window.switchTeacherTab = function(tabName) {
-            const btnHw = document.getElementById('tTabHw');
-            const btnLs = document.getElementById('tTabLs');
-            const btnRep = document.getElementById('tTabRep');
-            const secHw = document.getElementById('teacherHwSection');
-            const secLs = document.getElementById('teacherLessonSection');
-            const secRep = document.getElementById('teacherReportSection');
-
-            btnLs.className = 'px-4 py-2.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs sm:text-sm rounded-xl transition shrink-0 active:scale-95 shadow-xs';
-            if(btnHw) btnHw.className = 'px-4 py-2.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs sm:text-sm rounded-xl transition shrink-0 active:scale-95 shadow-xs';
-            btnRep.className = 'px-4 py-2.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs sm:text-sm rounded-xl transition shrink-0 active:scale-95 shadow-xs';
-            secLs.classList.add('hidden');
-            if(secHw) secHw.classList.add('hidden');
-            secRep.classList.add('hidden');
-
-            if (tabName === 'ls') {
-                btnLs.className = 'px-4 py-2.5 bg-emerald-600 text-white font-bold text-xs sm:text-sm rounded-xl transition shrink-0 active:scale-95 shadow-xs';
-                secLs.classList.remove('hidden');
-            } else if (tabName === 'hw' && btnHw) {
-                btnHw.className = 'px-4 py-2.5 bg-indigo-600 text-white font-bold text-xs sm:text-sm rounded-xl transition shrink-0 active:scale-95 shadow-xs';
-                secHw.classList.remove('hidden');
-            } else if (tabName === 'rep') {
-                btnRep.className = 'px-4 py-2.5 bg-indigo-600 text-white font-bold text-xs sm:text-sm rounded-xl transition shrink-0 active:scale-95 shadow-xs';
-                secRep.classList.remove('hidden');
-            }
-        };
-
-        window.handleImageSelection = function(input) {
-            const previewEl = document.getElementById('selectedFilesPreview');
-            if (input.files && input.files.length > 0) {
-                const count = input.files.length;
-                let fileNames = [];
-                for (let i = 0; i < Math.min(count, 5); i++) {
-                    fileNames.push(input.files[i].name);
-                }
-                let displayStr = `📁 [분류: ${selectedTestCategory}번] 총 ${count}장의 파일 선택됨 (${fileNames.join(', ')}${count > 5 ? ' 외 ' + (count - 5) + '장' : ''})`;
-                previewEl.innerHTML = `<span class="text-indigo-600 dark:text-indigo-400 font-bold">${displayStr}</span>`;
-            } else {
-                previewEl.innerHTML = '';
-            }
-        };
-
-        window.runAiMultiTestPaperAnalysis = async function(e) {
-            const studentName = document.getElementById('teacherReportStudentSelect').value;
-            const fileInput = document.getElementById('testPaperImagesInput');
-            const manageClassSelect = document.getElementById('manageClassSelect');
-            const className = manageClassSelect ? manageClassSelect.value : '';
-
-            if (!studentName) { showAlert("학생을 먼저 선택해주세요!"); return; }
-            if (!fileInput.files || fileInput.files.length === 0) {
-                showAlert("분석할 시험지/학습지 사진을 최소 1장 이상 선택해주세요!");
-                return;
-            }
-
-            const fileCount = fileInput.files.length;
-            const cat = selectedTestCategory;
-            const firstFileName = fileInput.files[0].name;
-
-            const btn = e.currentTarget;
-            const originalText = btn.innerHTML;
-            btn.innerHTML = `⏳ AI 다중 스캔 및 OCR 분석 중...`;
-            btn.disabled = true;
-
-            setTimeout(() => {
-                const randomSeed = fileCount + firstFileName.length;
-                const scoreOffset = (randomSeed % 5) + 1;
-
-                if (cat === 1) {
-                    if (className.startsWith('초')) {
-                        const elemClassInfo = `📌 [현재 학습 레벨 & 원서 교재]\n• Lexile: ${430 + (randomSeed * 10)}L ~ ${530 + (randomSeed * 10)}L (미국 초등 레벨 분석 완료)\n• 분석된 파일: ${firstFileName} 외 ${fileCount}장\n\n📊 [영역별 세부 이해도 진단]\n• Reading: 문장 구조 이해도 ${88 + (randomSeed % 10)}%, 주제 파악 능력 우수\n• Listening & Speaking: 표현 섀도잉 수행력 상위권\n• Grammar & Writing: 시제 및 문장 구성 정확도 향상\n• Vocabulary: 단어 암기 성취도 평균 ${90 + scoreOffset}점\n\n💡 [선생님 한 줄 총평 & 학습 가이드]\n업로드된 자료(총 ${fileCount}장)를 정밀 분석한 결과, 전반적인 리딩 유창성이 눈에 띄게 좋아졌습니다.`;
-                        document.getElementById('teacherReportClassInfo').value = elemClassInfo;
-                    } else {
-                        const autoClassInfo = `[Reading] 업로드 자료(${firstFileName} 외 ${fileCount}장) 정밀 OCR 분석 완료\n• 정독 속도 및 구문 독해력 상위권 (정확도 ${90 + scoreOffset}%)\n• Listening: 수능 듣기/딕테이션 완벽 수행\n• Grammar: 주요 문법 포인트 오답 패턴 분석 완료 (취약 유형 보완됨)\n• Voca: 고교 필수 및 고난도 어휘 마스터율 ${92 + scoreOffset}%`;
-                        document.getElementById('teacherReportClassInfo').value = autoClassInfo;
-                    }
-                } else if (cat === 2) {
-                    const mockScore = `• 최근 모의고사 분석 리포트 (첨부파일 ${fileCount}장 연동):\n• 예상 점수: ${85 + scoreOffset}점 (${90 - scoreOffset > 89 ? '1등급' : '2등급'})\n• 강점 영역: 대의 파악 및 세부 정보 파악 완벽\n• 오답 분석: 빈칸 추론 및 순서 배열 문항에서 일부 감점 발생, 구문 정밀 분석 필요\n💡 AI 진단 피드백: 고난도 킬러 문항 접근 방식 개선 완료`;
-                    document.getElementById('teacherReportMockScore').value = mockScore;
-                } else if (cat === 3) {
-                    const schoolScore = `• 내신 성적 정밀 분석 리포트 (첨부파일 ${fileCount}장 연동):\n• 예상 점수: ${90 + scoreOffset}.0점 (${scoreOffset > 2 ? '전교 상위권 / 1등급' : '2등급'})\n• 교과서 본문 및 부교재 암기 상태 매우 우수\n• 서술형/작문 분석: 감점 요인 ${1 + (randomSeed % 2)}점 이내로 방어, 어법 문항 완벽 정답\n💡 AI 진단 피드백: 학교별 기출 패턴 적중률 극대화`;
-                    document.getElementById('teacherReportSchoolScore').value = schoolScore;
-                }
-
-                btn.innerHTML = originalText;
-                btn.disabled = false;
-
-                let categoryNameStr = cat === 1 ? "현재 수업수준" : (cat === 2 ? "모의고사 성적" : "내신성적");
-                showAlert(`✨ [${studentName}] 학생의 ${cat}번 (${categoryNameStr}) 자료 (파일: ${firstFileName} 외 ${fileCount - 1}장) AI OCR 다중 분석이 완료되었습니다!`);
-            }, 1200);
-        };
-
-        window.loadTeacherAssignmentForm = function() {
-            const className = document.getElementById('manageClassSelect').value;
-
-            if (unsubscribeTeacherAssign) { unsubscribeTeacherAssign(); unsubscribeTeacherAssign = null; }
-            if (unsubscribeTeacherLesson) { unsubscribeTeacherLesson(); unsubscribeTeacherLesson = null; }
-
-            const dateStr = document.getElementById('manageDateInput').value;
-            if (!className || !dateStr) return;
-
-            const satKey = getWeekSatKey(dateStr);
-
-            if (className.startsWith('초')) {
-                const assignmentDocRef = doc(db, "assignments", `${className}_${satKey}`);
-                unsubscribeTeacherAssign = onSnapshot(assignmentDocRef, (docSnap) => {
-                    let data = docSnap.exists() ? docSnap.data() : null;
-                    dayKeys.forEach(k => {
-                        const el = document.getElementById(`hw${k}`);
-                        if (el && document.activeElement !== el) {
-                            el.value = data && data[k] ? data[k].join('\n') : '';
-                        }
-                    });
-                });
-            }
-
-            const lessonDocRef = doc(db, "lessons", `${className}_${satKey}`);
-            unsubscribeTeacherLesson = onSnapshot(lessonDocRef, (docSnap) => {
-                let lData = docSnap.exists() ? docSnap.data() : null;
-                if (lData) {
-                    ['1', '2', '3'].forEach(n => {
-                        const titleEl = document.getElementById(`lesson${n}Title`);
-                        const descEl = document.getElementById(`lesson${n}Desc`);
-                        const bookEl = document.getElementById(`lesson${n}Book`);
-
-                        if (titleEl && document.activeElement !== titleEl) titleEl.value = lData[`lesson${n}`]?.title || '';
-                        if (descEl && document.activeElement !== descEl) descEl.value = lData[`lesson${n}`]?.desc || '';
-                        if (bookEl && document.activeElement !== bookEl) bookEl.value = lData[`lesson${n}`]?.book || '';
-                    });
-                } else {
-                    ['1', '2', '3'].forEach(n => {
-                        document.getElementById(`lesson${n}Title`).value = '';
-                        document.getElementById(`lesson${n}Desc`).value = '';
-                        document.getElementById(`lesson${n}Book`).value = '';
-                    });
-                }
-            });
-        };
-
-        window.loadTeacherStudentReport = function() {
-            const studentName = document.getElementById('teacherReportStudentSelect').value;
-            const manageClassSelect = document.getElementById('manageClassSelect');
-            const className = manageClassSelect ? manageClassSelect.value : '';
-            if (!studentName) return;
-
-            const isElem = className.startsWith('초');
-            const isMiddle = className.startsWith('중');
-            const sec2 = document.getElementById('reportSection2');
-            const sec3 = document.getElementById('reportSection3');
-            const label1 = document.getElementById('labelReport1');
-
-            if (isElem) {
-                if (sec2) sec2.style.display = 'none';
-                if (sec3) sec3.style.display = 'none';
-                if (label1) label1.innerText = "📚 1. 초등 맞춤 수업수준 & 영역별 진단 (수동 수정 가능)";
-            } else if (isMiddle) {
-                if (sec2) sec2.style.display = 'none';
-                if (sec3) sec3.style.display = 'block';
-                if (label1) label1.innerText = "📚 1. 현재 수업수준 (수동 수정 가능)";
-            } else {
-                if (sec2) sec2.style.display = 'block';
-                if (sec3) sec3.style.display = 'block';
-                if (label1) label1.innerText = "📚 1. 현재 수업수준 (수동 수정 가능)";
-            }
-
-            if (unsubscribeReportDoc) {
-                unsubscribeReportDoc();
-                unsubscribeReportDoc = null;
-            }
-
-            const docRef = doc(db, "studentDetails", studentName);
-            unsubscribeReportDoc = onSnapshot(docRef, (docSnap) => {
-                const data = docSnap.exists() ? docSnap.data() : {};
-                const classInfoEl = document.getElementById('teacherReportClassInfo');
-                const mockScoreEl = document.getElementById('teacherReportMockScore');
-                const schoolScoreEl = document.getElementById('teacherReportSchoolScore');
-
-                if (classInfoEl && document.activeElement !== classInfoEl) classInfoEl.value = data.classInfo || '';
-                if (mockScoreEl && document.activeElement !== mockScoreEl) mockScoreEl.value = data.mockScore || '';
-                if (schoolScoreEl && document.activeElement !== schoolScoreEl) schoolScoreEl.value = data.schoolScore || '';
-            });
-        };
-
-        window.saveTeacherStudentReport = async function() {
-            const studentName = document.getElementById('teacherReportStudentSelect').value;
-            if (!studentName) { showAlert("학생을 선택해주세요!"); return; }
-
-            const classInfo = document.getElementById('teacherReportClassInfo').value;
-            const mockScore = document.getElementById('teacherReportMockScore').value;
-            const schoolScore = document.getElementById('teacherReportSchoolScore').value;
-
-            const docRef = doc(db, "studentDetails", studentName);
-            try {
-                await setDoc(docRef, { classInfo, mockScore, schoolScore }, { merge: true });
-                showAlert(`[${studentName}] 학생의 성적 및 수준 종합 리포트가 실시간 저장되었습니다!`);
-            } catch (error) {
-                showAlert("저장 중 오류가 발생했습니다: " + error.message);
-            }
-        };
-
-        window.generateKakaoNotice = function() {
-            const studentName = document.getElementById('teacherReportStudentSelect').value;
-            if (!studentName) { showAlert("학생을 선택해주세요!"); return; }
-
-            const classInfo = document.getElementById('teacherReportClassInfo').value;
-            const mockScore = document.getElementById('teacherReportMockScore').value;
-            const schoolScore = document.getElementById('teacherReportSchoolScore').value;
-
-            let notice = `[Seattle English Academy] ${studentName} 학생 학습/성적 리포트 안내\n\n`;
-            notice += `안녕하세요, Seattle English Academy 원장 지남입니다.\n`;
-            notice += `${studentName} 학생의 최근 학습 및 성적 종합 리포트를 공유해 드립니다.\n\n`;
-            
-            if (classInfo) notice += `📘 [현재 수업수준 & 영역 평가]\n${classInfo}\n\n`;
-            if (mockScore) notice += `📈 [모의고사 분석]\n${mockScore}\n\n`;
-            if (schoolScore) notice += `🏫 [내신 성적 분석]\n${schoolScore}\n\n`;
-            
-            notice += `자세한 주간 숙제 및 세부 진도 결과는 홈페이지에서도 확인하실 수 있습니다.\n문의사항이 있으시면 언제든 연락주세요. 감사합니다!`;
-
-            document.getElementById('kakaoNoticeText').value = notice;
-            document.getElementById('kakaoNoticeModal').classList.remove('hidden');
-        };
-
-        window.closeKakaoNoticeModal = function() {
-            document.getElementById('kakaoNoticeModal').classList.add('hidden');
-        };
-
-        window.copyKakaoNoticeText = function() {
-            const textEl = document.getElementById('kakaoNoticeText');
-            textEl.select();
-            document.execCommand('copy');
-            showAlert("학부모 알림톡 문구가 클립보드에 복사되었습니다! 카카오톡에 붙여넣기 하세요.");
-            closeKakaoNoticeModal();
-        };
-
-        window.switchMode = function(mode) {
-            const bottomBanner = document.getElementById('bottomPrepBanner');
-            if (mode === 'student') {
-                document.getElementById('studentView').classList.remove('hidden');
-                document.getElementById('teacherView').classList.add('hidden');
-                document.getElementById('btnStudentMode').className = "py-3 px-3 bg-white dark:bg-slate-800 text-indigo-900 dark:text-indigo-300 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-all";
-                document.getElementById('btnTeacherMode').className = "py-3 px-3 bg-indigo-900/60 hover:bg-indigo-900 text-white rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all border border-indigo-400/30";
-                
-                const homeworkArea = document.getElementById('homeworkArea');
-                if (homeworkArea && !homeworkArea.classList.contains('hidden')) {
-                    if (bottomBanner) bottomBanner.classList.add('hidden');
-                } else {
-                    if (bottomBanner) bottomBanner.classList.remove('hidden');
-                }
-
-                if (unsubscribeTeacherOverview) {
-                    unsubscribeTeacherOverview();
-                    unsubscribeTeacherOverview = null;
-                }
-            }
-        };
-
-        window.openTeacherMode = function() {
-            document.getElementById('modalPasswordInput').value = '';
-            document.getElementById('passwordModal').classList.remove('hidden');
-            document.getElementById('modalPasswordInput').focus();
-        };
-
-        window.closePasswordModal = function() {
-            document.getElementById('passwordModal').classList.add('hidden');
-        };
-
-        window.confirmPasswordModal = function() {
-            const pw = document.getElementById('modalPasswordInput').value;
-            if (pw === "1234") {
-                closePasswordModal();
-                document.getElementById('studentView').classList.add('hidden');
-                document.getElementById('teacherView').classList.remove('hidden');
-                
-                const bottomBanner = document.getElementById('bottomPrepBanner');
-                if (bottomBanner) bottomBanner.classList.add('hidden');
-
-                document.getElementById('btnTeacherMode').className = "py-3 px-3 bg-white dark:bg-slate-800 text-indigo-900 dark:text-indigo-300 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition-all";
-                document.getElementById('btnStudentMode').className = "py-3 px-3 bg-indigo-900/60 hover:bg-indigo-900 text-white rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-all border border-indigo-400/30";
-                startTeacherOverviewListener();
-                loadTeacherAssignmentForm();
-                initTeacherReportStudentSelect();
-            } else {
-                showAlert("비밀번호가 틀렸습니다!");
-                document.getElementById('modalPasswordInput').value = '';
-                document.getElementById('modalPasswordInput').focus();
-            }
-        };
-
-        window.showGraphTooltip = function(evt, text) {
-            let tooltip = document.getElementById('chartTooltip');
-            if (!tooltip) {
-                tooltip = document.createElement('div');
-                tooltip.id = 'chartTooltip';
-                tooltip.className = 'fixed z-50 bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-md shadow-lg pointer-events-none transition-opacity duration-150 border border-slate-700 dark:border-slate-600';
-                document.body.appendChild(tooltip);
-            }
-            tooltip.innerText = text;
-            tooltip.style.left = `${evt.clientX + 10}px`;
-            tooltip.style.top = `${evt.clientY - 25}px`;
-            tooltip.style.opacity = '1';
-        };
-
-        window.hideGraphTooltip = function() {
-            const tooltip = document.getElementById('chartTooltip');
-            if (tooltip) tooltip.style.opacity = '0';
-        };
-
-        window.openDetailModal = function(type) {
-            const titleEl = document.getElementById('modalTitleText');
-            const subEl = document.getElementById('modalSubText');
-            const bodyEl = document.getElementById('modalBodyContent');
-
-            const targetStudent = activeStudentName || "학생";
-            let selectedGrade = document.getElementById('gradeSelect').value || "";
-            const isElemStudent = selectedGrade.startsWith('초');
-            const isMiddleStudent = selectedGrade.startsWith('중');
-            const isHighStudent = selectedGrade.startsWith('고');
-
-            if (type === 'class' && (isMiddleStudent || isHighStudent)) {
-                let targetUrl = "https://realtorgi.github.io/classschedule/";
-                if (isMiddleStudent) targetUrl += "#middle";
-                else if (isHighStudent) targetUrl += "#high";
-
-                const popupWidth = Math.min(window.innerWidth * 0.95, 1200);
-                const popupHeight = Math.min(window.innerHeight * 0.9, 850);
-                const left = (window.screen.width - popupWidth) / 2;
-                const top = (window.screen.height - popupHeight) / 2;
-                window.open(targetUrl, 'classSchedulePopup', `width=${popupWidth},height=${popupHeight},top=${top},left=${left},scrollbars=yes,resizable=yes`);
-                return;
-            }
-
-            const docRef = doc(db, "studentDetails", targetStudent);
-            getDoc(docRef).then((docSnap) => {
-                const data = docSnap.exists() ? docSnap.data() : {};
-                
-                let defaultClassText = '선생님 AI 분석 모드에서 생성된 수업수준 내용이 표시됩니다.';
-                if (isElemStudent) {
-                    defaultClassText = `📌 [현재 학습 레벨 & 원서 교재]\n• Lexile: 450L ~ 550L (미국 초등 3학년 레벨)\n• 교재: Subject Link 3 / Grammar Bus 2\n\n📊 [영역별 세부 이해도 진단]\n• Reading: 문장 구조 이해도 90%, 스토리 파악 및 주제 찾기 우수\n• Listening & Speaking: 주요 문장 표현 섀도잉 수행력 상위 10%\n• Grammar & Writing: 기초 3인칭 단수/시제 규칙 정확히 적용\n• Vocabulary: 주간 단어 시험 평균 95점 (단어 암기 습관 매우 우수)\n\n💡 [선생님 한 줄 총평 & 학습 가이드]\n자기주도적 학습 태도가 매우 뛰어난 학생입니다.`;
-                }
-
-                const classInfoText = data.classInfo || defaultClassText;
-                const mockScoreText = data.mockScore || '선생님 AI 분석 모드에서 생성된 모의고사 성적 데이터가 여기에 표시됩니다.';
-                const schoolScoreText = data.schoolScore || '선생님 AI 분석 모드에서 생성된 내신 성적 데이터가 여기에 표시됩니다.';
-
-                if (type === 'class') {
-                    titleEl.innerText = isElemStudent 
-                        ? `📚 [${targetStudent}] 초등 영어 맞춤 수업수준 & 학습 진단표`
-                        : `📚 [${targetStudent}] 현재 수업수준 진단 리포트`;
-                    subEl.innerText = isElemStudent ? "원서/교재 레벨, 영역별 성취도 분석" : "Reading, Listening, Grammar, Voca 영역별 학년 수준 진단";
-                    
-                    bodyEl.innerHTML = `
-                        <div class="bg-indigo-50 dark:bg-indigo-950/50 p-4 rounded-xl border border-indigo-100 dark:border-indigo-900 space-y-3">
-                            <div class="flex items-center justify-between border-b border-indigo-200/80 dark:border-indigo-800 pb-2">
-                                <p class="font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5 text-xs">
-                                    <span>📊</span> ${isElemStudent ? '초등부 4대 영역 종합 학습 성취도' : '영역별 현재 영어 학년 수준 진단표'}
-                                </p>
-                                ${isElemStudent ? '<span class="text-[10px] bg-indigo-600 text-white font-bold px-2 py-0.5 rounded-full">학부모 안심 리포트</span>' : ''}
-                            </div>
-                            <div class="bg-white dark:bg-slate-800 p-3.5 rounded-lg border border-indigo-200 dark:border-slate-700 text-xs sm:text-sm whitespace-pre-wrap leading-relaxed text-slate-700 dark:text-slate-200 font-medium shadow-xs">
-                                ${classInfoText}
-                            </div>
-                        </div>
-                    `;
-                } else if (type === 'mock') {
-                    titleEl.innerText = `📈 [${targetStudent}] 모의고사 성적관리 그래프 (2026년)`;
-                    subEl.innerText = "26년 3월, 6월, 9월 모의고사 점수 추이 및 시각화 그래프";
-                    bodyEl.innerHTML = `
-                        <div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-indigo-100 dark:border-slate-700 space-y-3 shadow-xs">
-                            <p class="font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-1 text-xs"><span>📈</span> 2026년 모의고사 점수 변화 추이 그래프</p>
-                            <div class="w-full bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border dark:border-slate-700 flex flex-col items-center relative">
-                                <svg viewBox="0 0 320 160" class="w-full h-40 overflow-visible">
-                                    <line x1="40" y1="20" x2="300" y2="20" stroke="#cbd5e1" class="dark:stroke-slate-700" stroke-dasharray="3,3" />
-                                    <line x1="40" y1="60" x2="300" y2="60" stroke="#cbd5e1" class="dark:stroke-slate-700" stroke-dasharray="3,3" />
-                                    <line x1="40" y1="100" x2="300" y2="100" stroke="#cbd5e1" class="dark:stroke-slate-700" stroke-dasharray="3,3" />
-                                    <line x1="40" y1="140" x2="300" y2="140" stroke="#94a3b8" class="dark:stroke-slate-600" />
-                                    <text x="32" y="24" font-size="9" fill="#64748b" class="dark:fill-slate-400" text-anchor="end">100점</text>
-                                    <text x="32" y="64" font-size="9" fill="#64748b" class="dark:fill-slate-400" text-anchor="end">90점</text>
-                                    <text x="32" y="104" font-size="9" fill="#64748b" class="dark:fill-slate-400" text-anchor="end">80점</text>
-                                    <polyline fill="none" stroke="#6366f1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
-                                        points="80,72 190,32 300,16" />
-                                    <circle cx="80" cy="72" r="6" fill="#6366f1" class="chart-dot" onmousemove="showGraphTooltip(event, '3월 모의고사: 88점')" onmouseout="hideGraphTooltip()" />
-                                    <text x="80" y="92" font-size="10" font-weight="bold" fill="#334155" class="dark:fill-slate-300" text-anchor="middle">3월 (88점)</text>
-                                    <circle cx="190" cy="32" r="6" fill="#6366f1" class="chart-dot" onmousemove="showGraphTooltip(event, '6월 모의고사: 93점')" onmouseout="hideGraphTooltip()" />
-                                    <text x="190" y="52" font-size="10" font-weight="bold" fill="#059669" class="dark:fill-emerald-400" text-anchor="middle">6월 (93점)</text>
-                                    <circle cx="300" cy="16" r="6" fill="#6366f1" class="chart-dot" onmousemove="showGraphTooltip(event, '9월 모의고사: 95점')" onmouseout="hideGraphTooltip()" />
-                                    <text x="300" y="36" font-size="10" font-weight="bold" fill="#059669" class="dark:fill-emerald-400" text-anchor="middle">9월 (95점)</text>
-                                </svg>
-                            </div>
-                        </div>
-                        <div class="bg-indigo-50 dark:bg-indigo-950/50 p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-900 space-y-2">
-                            <p class="font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-1 text-xs"><span>📊</span> 회차별 모의고사 성적 기록 노트</p>
-                            <div class="bg-white dark:bg-slate-800 p-3 rounded-lg border border-indigo-200 dark:border-slate-700 text-xs sm:text-sm whitespace-pre-wrap leading-relaxed text-slate-700 dark:text-slate-200">
-                                ${mockScoreText}
-                            </div>
-                        </div>
-                    `;
-                } else if (type === 'school') {
-                    titleEl.innerText = `🏫 [${targetStudent}] 내신성적관리 그래프 (2026년)`;
-                    subEl.innerText = "학기별 내신 성적 점수 및 등급 추이 그래프";
-                    bodyEl.innerHTML = `
-                        <div class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-indigo-100 dark:border-slate-700 space-y-3 shadow-xs">
-                            <p class="font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-1 text-xs"><span>📈</span> 2026년 학기별 내신 점수 변화 추이 그래프</p>
-                            <div class="w-full bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border dark:border-slate-700 flex flex-col items-center relative">
-                                <svg viewBox="0 0 320 160" class="w-full h-40 overflow-visible">
-                                    <line x1="40" y1="20" x2="300" y2="20" stroke="#cbd5e1" class="dark:stroke-slate-700" stroke-dasharray="3,3" />
-                                    <line x1="40" y1="60" x2="300" y2="60" stroke="#cbd5e1" class="dark:stroke-slate-700" stroke-dasharray="3,3" />
-                                    <line x1="40" y1="100" x2="300" y2="100" stroke="#cbd5e1" class="dark:stroke-slate-700" stroke-dasharray="3,3" />
-                                    <line x1="40" y1="140" x2="300" y2="140" stroke="#94a3b8" class="dark:stroke-slate-600" />
-                                    <text x="32" y="24" font-size="9" fill="#64748b" class="dark:fill-slate-400" text-anchor="end">100점</text>
-                                    <text x="32" y="64" font-size="9" fill="#64748b" class="dark:fill-slate-400" text-anchor="end">95점</text>
-                                    <text x="32" y="104" font-size="9" fill="#64748b" class="dark:fill-slate-400" text-anchor="end">90점</text>
-                                    <polyline fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"
-                                        points="80,90 190,48 300,20" />
-                                    <circle cx="80" cy="90" r="6" fill="#10b981" class="chart-dot" onmousemove="showGraphTooltip(event, '1학기 중간: 92.5점')" onmouseout="hideGraphTooltip()" />
-                                    <text x="80" y="110" font-size="10" font-weight="bold" fill="#334155" class="dark:fill-slate-300" text-anchor="middle">1학기 중간 (92.5점)</text>
-                                    <circle cx="190" cy="48" r="6" fill="#10b981" class="chart-dot" onmousemove="showGraphTooltip(event, '1학기 기말: 96.0점')" onmouseout="hideGraphTooltip()" />
-                                    <text x="190" y="68" font-size="10" font-weight="bold" fill="#059669" class="dark:fill-emerald-400" text-anchor="middle">1학기 기말 (96.0점)</text>
-                                    <circle cx="300" cy="20" r="6" fill="#10b981" class="chart-dot" onmousemove="showGraphTooltip(event, '2학기 중간: 97.5점')" onmouseout="hideGraphTooltip()" />
-                                    <text x="300" y="40" font-size="10" font-weight="bold" fill="#059669" class="dark:fill-emerald-400" text-anchor="middle">2학기 중간 (97.5점)</text>
-                                </svg>
-                            </div>
-                        </div>
-                        <div class="bg-indigo-50 dark:bg-indigo-950/50 p-3.5 rounded-xl border border-indigo-100 dark:border-indigo-900 space-y-2">
-                            <p class="font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-1 text-xs"><span>📊</span> 학기별 내신 성적 및 서술형 분석 기록 노트</p>
-                            <div class="bg-white dark:bg-slate-800 p-3 rounded-lg border border-indigo-200 dark:border-slate-700 text-xs sm:text-sm whitespace-pre-wrap leading-relaxed text-slate-700 dark:text-slate-200">
-                                ${schoolScoreText}
-                            </div>
-                        </div>
-                    `;
-                }
-
-                document.getElementById('wooseokDetailModal').classList.remove('hidden');
-            });
-        };
-
-        window.closeDetailModal = function() {
-            document.getElementById('wooseokDetailModal').classList.add('hidden');
-        };
-
-        window.addNewStudent = async function() {
-            const className = document.getElementById('adminTargetClass').value;
-            const studentName = document.getElementById('newStudentNameInput').value.trim();
-
-            if (!studentName) { showAlert("학생 이름을 입력해주세요!"); return; }
-            if (!currentClassData[className]) currentClassData[className] = [];
-            if (currentClassData[className].includes(studentName)) {
-                showAlert("해당 학년에 이미 존재하는 학생 이름입니다.");
-                return;
-            }
-
-            const updatedData = normalizeRosterData(currentClassData);
-            updatedData[className].push(studentName);
-            currentClassData = updatedData;
-            saveRosterToLocalCache(updatedData);
-            refreshAllUI();
-
-            const classDocRef = doc(db, "settings", "classData");
-            try {
-                await setDoc(classDocRef, {
-                    ...updatedData,
-                    _rosterVersion: 2,
-                    _updatedAt: new Date().toISOString()
-                });
-                document.getElementById('newStudentNameInput').value = '';
-                showAlert(`[${className}] ${studentName} 학생이 추가되었으며 영구 저장되었습니다!`);
-            } catch (error) {
-                showAlert("저장 중 오류가 발생했습니다: " + error.message);
-            }
-        };
-
-        window.deleteStudent = async function(className, studentName) {
-            const updatedData = normalizeRosterData(currentClassData);
-            updatedData[className] = (updatedData[className] || []).filter(s => s !== studentName);
-            currentClassData = updatedData;
-            saveRosterToLocalCache(updatedData);
-            refreshAllUI();
-
-            const classDocRef = doc(db, "settings", "classData");
-            try {
-                await setDoc(classDocRef, {
-                    ...updatedData,
-                    _rosterVersion: 2,
-                    _updatedAt: new Date().toISOString()
-                });
-                showAlert(`[${className}] ${studentName} 학생이 삭제되었으며 영구 반영되었습니다.`);
-            } catch (error) {
-                showAlert("삭제 중 오류가 발생했습니다: " + error.message);
-            }
-        };
-
-        function renderStudentManageList() {
-            const container = document.getElementById('studentManageList');
-            if (!container) return;
-            container.innerHTML = '';
-            const sortedGrades = getSortedGrades(currentClassData);
-            sortedGrades.forEach(className => {
-                const students = currentClassData[className] || [];
-                const box = document.createElement('div');
-                box.className = 'bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2';
-                
-                let tagsHtml = '';
-                if (students.length === 0) {
-                    tagsHtml = '<span class="text-xs text-slate-400 dark:text-slate-500">등록된 학생이 없습니다.</span>';
-                } else {
-                    students.forEach(student => {
-                        tagsHtml += `
-                            <span class="inline-flex items-center gap-1 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-xs">
-                                ${student}
-                                <button onclick="deleteStudent('${className}', '${student}')" class="text-rose-500 hover:text-rose-700 font-bold ml-1 p-0.5">×</button>
-                            </span>
-                        `;
-                    });
-                }
-                box.innerHTML = `<span class="font-bold text-indigo-700 dark:text-indigo-300 text-xs shrink-0">${className}</span><div class="flex flex-wrap gap-1.5">${tagsHtml}</div>`;
-                container.appendChild(box);
-            });
-        }
-
-        window.checkStudentHomework = function() {
+        window.checkStudentHomework = () => {
             const grade = document.getElementById('gradeSelect').value;
-            const studentName = document.getElementById('studentNameInput').value.trim();
-            const area = document.getElementById('homeworkArea');
-            const bottomBanner = document.getElementById('bottomPrepBanner');
-            
-            if (unsubscribeStudent) {
-                unsubscribeStudent();
-                unsubscribeStudent = null;
-            }
-            if (unsubscribeStudentReportSync) {
-                unsubscribeStudentReportSync();
-                unsubscribeStudentReportSync = null;
-            }
-
-            if (!grade) { showAlert("학년을 먼저 선택해주세요!"); return; }
-            if (!studentName) { showAlert("이름을 입력해주세요!"); return; }
-
-            const students = currentClassData[grade] || [];
-            if (!students.includes(studentName)) {
-                showAlert(`[${grade}] 명단에 '${studentName}' 학생이 존재하지 않습니다. 이름을 정확히 입력해주세요.`);
-                return;
-            }
-
-            activeStudentName = studentName;
-            area.classList.remove('hidden');
-            
-            if (bottomBanner) bottomBanner.classList.add('hidden');
-            
+            const name = document.getElementById('studentNameInput').value.trim();
+            if (!grade) return alert('학년을 선택해주세요.');
+            if (!name) return alert('이름을 입력해주세요.');
+            activeStudentName = name;
+            document.getElementById('homeworkArea').classList.remove('hidden');
+            document.getElementById('displayStudentInfo').textContent = grade;
+            document.getElementById('displayStudentName').textContent = `${name} 학생`;
             initStudentWeekSelect();
-            loadStudentDataForSelectedWeek();
+            onStudentWeekChange();
         };
 
-        window.onStudentWeekChange = function() {
-            loadStudentDataForSelectedWeek();
-        };
-
-        function checkHomeworkCompletionStatus(data, subjectsCount) {
-            if (!data) return false;
-            let doneCount = 0;
-            const subjects = ['Reading', 'Listening', 'Grammar', 'Voca', 'Etc'];
-            subjects.forEach(sub => {
-                if (data[sub] && data[sub].done) {
-                    doneCount++;
-                }
-            });
-            return doneCount === subjectsCount && subjectsCount > 0;
-        }
-
-        function isGameEligible(grade, studentName) {
-            if (grade === '초5' || grade === '초6') return true;
-            if (grade === '중2' && studentName === '유진') return true;
-            return false;
-        }
-
-        function loadStudentDataForSelectedWeek() {
-            const grade = document.getElementById('gradeSelect').value;
-            const studentName = activeStudentName;
-            if (!grade || !studentName) return;
-
-            const className = grade;
-            const isElem = className.startsWith('초');
-            const isMiddle = className.startsWith('중');
-
-            document.getElementById('displayStudentInfo').innerText = `${className}`;
-            document.getElementById('displayStudentName').innerText = `${studentName} 학생`;
-            document.getElementById('reportCardTitleName').innerText = studentName;
-
-            const mockBtn = document.getElementById('studentBtnMock');
-            const schoolBtn = document.getElementById('studentBtnSchool');
-            const reportDesc = document.getElementById('reportCardDescription');
-            const btnContainer = document.getElementById('studentReportButtonsContainer');
-
-            if (isElem) {
-                if (mockBtn) mockBtn.style.display = 'none';
-                if (schoolBtn) schoolBtn.style.display = 'none';
-                if (btnContainer) btnContainer.className = "grid grid-cols-1 gap-2.5 pt-1";
-                if (reportDesc) reportDesc.innerText = "초등 영어 학습 진도 및 원서/교재 레벨, 4대 영역별 성취도 분석 리포트입니다.";
-            } else if (isMiddle) {
-                if (mockBtn) mockBtn.style.display = 'none';
-                if (schoolBtn) schoolBtn.style.display = 'flex';
-                if (btnContainer) btnContainer.className = "grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1";
-                if (reportDesc) reportDesc.innerText = "수업 수준 분석 및 내신 성적 추이 그래프가 포함된 리포트입니다.";
-            } else {
-                if (mockBtn) mockBtn.style.display = 'flex';
-                if (schoolBtn) schoolBtn.style.display = 'flex';
-                if (btnContainer) btnContainer.className = "grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1";
-                if (reportDesc) reportDesc.innerText = "선생님 모드에서 정밀 분석 및 입력된 학습 데이터가 실시간 연동되어 아래 버튼을 통해 전문 분석 리포트로 제공됩니다.";
-            }
-
-            const wooseokSection = document.getElementById('wooseokSpecialSection');
-            wooseokSection.classList.remove('hidden');
-
-            if (!unsubscribeStudentReportSync) {
-                const detailDocRef = doc(db, "studentDetails", studentName);
-                unsubscribeStudentReportSync = onSnapshot(detailDocRef, (docSnap) => {
-                    if (docSnap.exists()) {
-                        console.log(`[Student Mode Synced] Loaded report for ${studentName}`);
-                    }
-                });
-            }
-
-            const weekSelect = document.getElementById('studentWeekSelect');
-            const satKey = weekSelect ? weekSelect.value : getWeekSatKey(todayStr);
-
-            const tabHeader = document.getElementById('studentTabHeader');
-            const contentLs = document.getElementById('studentLessonTabContent');
-            const contentHw = document.getElementById('studentHomeworkTabContent');
-
-            if (unsubscribeStudent) {
-                unsubscribeStudent();
-                unsubscribeStudent = null;
-            }
-
-            if (className.startsWith('중') || className.startsWith('고')) {
-                tabHeader.style.display = 'none';
-                contentLs.classList.add('hidden');
-                contentHw.classList.remove('hidden');
-                document.getElementById('homeworkTabTitle').innerText = "📖 영역별 숙제 직접 작성 및 완료 체크";
-
-                loadSelfReportStudentView(className, studentName, satKey);
-            } else {
-                tabHeader.style.display = 'flex';
-                contentLs.classList.remove('hidden');
-                document.getElementById('homeworkTabTitle').innerText = "주간 숙제 목록";
-
-                const assignmentDocRef = doc(db, "assignments", `${className}_${satKey}`);
-                const progressDocRef = doc(db, "progress", `${className}_${studentName}_${satKey}`);
-                const lessonDocRef = doc(db, "lessons", `${className}_${satKey}`);
-
-                let currentAssignment = null;
-                let currentProgress = {};
-
-                onSnapshot(assignmentDocRef, (docSnap) => {
-                    currentAssignment = docSnap.exists() ? docSnap.data() : null;
-                    renderStudentHomeworkCards(className, studentName, currentAssignment, currentProgress, satKey);
-                });
-
-                unsubscribeStudent = onSnapshot(progressDocRef, (docSnap) => {
-                    currentProgress = docSnap.exists() ? docSnap.data() : {};
-                    renderStudentHomeworkCards(className, studentName, currentAssignment, currentProgress, satKey);
-                });
-
-                onSnapshot(lessonDocRef, (docSnap) => {
-                    const currentLesson = docSnap.exists() ? docSnap.data() : null;
-                    renderStudentLessonView(className, currentLesson);
-                });
-            }
-        }
-
-        function loadSelfReportStudentView(className, studentName, satKey) {
-            const listContainer = document.getElementById('homeworkCardsList');
-            listContainer.innerHTML = '';
-
-            const subjects = [
-                { key: 'Reading', label: '📖 Reading (리딩)' },
-                { key: 'Listening', label: '🎧 Listening (리스닝)' },
-                { key: 'Grammar', label: '✍ Grammar (문법)' },
-                { key: 'Voca', label: '🗣️ Voca (어휘)' },
-                { key: 'Etc', label: '📌 기타 (Etc)' }
-            ];
-
-            const docRef = doc(db, "selfHomework", `${className}_${studentName}_${satKey}`);
-
-            unsubscribeStudent = onSnapshot(docRef, (docSnap) => {
-                const data = docSnap.exists() ? docSnap.data() : {};
-                listContainer.innerHTML = '';
-
-                let isAllDone = checkHomeworkCompletionStatus(data, subjects.length);
-                const gameBanner = document.getElementById('gameRewardBanner');
-                if (gameBanner) {
-                    if (isAllDone && isGameEligible(className, studentName)) {
-                        gameBanner.classList.remove('hidden');
-                    } else {
-                        gameBanner.classList.add('hidden');
-                    }
-                }
-
-                subjects.forEach(sub => {
-                    const subData = data[sub.key] || { text: '', done: false };
-
-                    const card = document.createElement('div');
-                    card.className = `p-4 rounded-xl border transition space-y-2.5 ${subData.done ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`;
-                    
-                    card.innerHTML = `
-                        <div class="flex justify-between items-center flex-wrap gap-2">
-                            <span class="text-xs sm:text-sm font-bold text-indigo-700 dark:text-indigo-300">${sub.label}</span>
-                            <div class="flex items-center gap-2">
-                                <button onclick="copyPrevSelfHomeworkItem('${className}', '${studentName}', '${satKey}', '${sub.key}')" class="px-2.5 py-1 bg-indigo-50 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-slate-600 text-indigo-700 dark:text-indigo-300 font-bold text-[11px] rounded-lg border border-indigo-200 dark:border-indigo-800 transition active:scale-95">
-                                    📋 지난주 내용 이관
-                                </button>
-                                <label class="flex items-center cursor-pointer gap-1.5 shrink-0">
-                                    <span class="text-xs font-semibold ${subData.done ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}">${subData.done ? '완료됨' : '미완료'}</span>
-                                    <input type="checkbox" ${subData.done ? 'checked' : ''} onchange="updateSelfHomework('${className}', '${studentName}', '${satKey}', '${sub.key}', this.checked)" class="w-4 h-4 text-indigo-600 rounded cursor-pointer">
-                                </label>
-                            </div>
-                        </div>
-                        <textarea id="text_${sub.key}" placeholder="숙제 내용을 입력하세요..." rows="2" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100">${subData.text}</textarea>
-                        <button onclick="saveSelfText('${className}', '${studentName}', '${satKey}', '${sub.key}')" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl transition active:scale-95">저장</button>
-                    `;
-                    listContainer.appendChild(card);
-                });
-            });
-        }
-
-        window.copyPrevSelfHomeworkItem = async function(className, studentName, currentSatKey, subKey) {
-            const textEl = document.getElementById(`text_${subKey}`);
-            if (textEl && textEl.value.trim() !== "") {
-                const confirmed = await showConfirm("현재 입력창에 내용이 있습니다. 지난주 내용으로 덮어쓰시겠습니까?");
-                if (!confirmed) {
-                    return;
-                }
-            }
-
-            const currentSat = new Date(currentSatKey + 'T00:00:00');
-            currentSat.setDate(currentSat.getDate() - 7);
-            const prevSatKey = `${currentSat.getFullYear()}-${String(currentSat.getMonth() + 1).padStart(2, '0')}-${String(currentSat.getDate()).padStart(2, '0')}`;
-
-            const prevDocRef = doc(db, "selfHomework", `${className}_${studentName}_${prevSatKey}`);
-            try {
-                const docSnap = await getDoc(prevDocRef);
-                if (!docSnap.exists() || !docSnap.data()[subKey] || !docSnap.data()[subKey].text) {
-                    showAlert("지난주에 해당 항목으로 작성된 데이터가 없습니다.");
-                    return;
-                }
-
-                const prevText = docSnap.data()[subKey].text;
-                if (textEl) {
-                    textEl.value = prevText;
-                    showAlert(`✨ 지난주 [${subKey}] 숙제 내용을 성공적으로 불러왔습니다! 필요에 따라 수정 후 아래 '저장' 버튼을 누르세요.`);
-                }
-            } catch (err) {
-                showAlert("불러오는 중 오류가 발생했습니다: " + err.message);
-            }
-        };
-
-        window.saveSelfText = async function(className, studentName, satKey, subKey) {
-            const textEl = document.getElementById(`text_${subKey}`);
-            if (!textEl) return;
-            const textVal = textEl.value;
-            const docRef = doc(db, "selfHomework", `${className}_${studentName}_${satKey}`);
-            try {
-                const docSnap = await getDoc(docRef);
-                let data = docSnap.exists() ? docSnap.data() : {};
-                if (!data[subKey]) data[subKey] = { text: '', done: false };
-                data[subKey].text = textVal;
-                await setDoc(docRef, data, { merge: true });
-                showAlert("숙제 내용이 저장되었습니다!");
-            } catch (err) {
-                showAlert("저장 중 오류가 발생했습니다: " + err.message);
-            }
-        };
-
-        window.updateSelfHomework = async function(className, studentName, satKey, subKey, isDone) {
-            const docRef = doc(db, "selfHomework", `${className}_${studentName}_${satKey}`);
-            try {
-                const docSnap = await getDoc(docRef);
-                let data = docSnap.exists() ? docSnap.data() : {};
-                if (!data[subKey]) data[subKey] = { text: '', done: false };
-                data[subKey].done = isDone;
-                await setDoc(docRef, data, { merge: true });
-            } catch (err) {
-                showAlert("상태 업데이트 중 오류가 발생했습니다: " + err.message);
-            }
-        };
-
-        window.resetStudentCheckIn = function() {
+        window.resetStudentCheckIn = () => {
             document.getElementById('homeworkArea').classList.add('hidden');
-            document.getElementById('studentNameInput').value = '';
-            document.getElementById('wooseokSpecialSection').classList.add('hidden');
-            document.getElementById('gameRewardBanner').classList.add('hidden');
-            
-            const bottomBanner = document.getElementById('bottomPrepBanner');
-            if (bottomBanner) bottomBanner.classList.remove('hidden');
-
-            if (unsubscribeStudent) {
-                unsubscribeStudent();
-                unsubscribeStudent = null;
-            }
-            if (unsubscribeStudentReportSync) {
-                unsubscribeStudentReportSync();
-                unsubscribeStudentReportSync = null;
-            }
+            if (unsubStudent) { unsubStudent(); unsubStudent = null; }
         };
 
-        function renderStudentLessonView(className, lessonData) {
-            const container = document.getElementById('studentLessonContentArea');
-            container.innerHTML = '';
-
-            if (!lessonData) {
-                container.innerHTML = '<p class="text-xs sm:text-sm text-slate-400 dark:text-slate-500 text-center py-6">선택한 주차에 등록된 수업 진도표가 없습니다.</p>';
-                return;
-            }
-
-            let dayLabels = {};
-            if (className === '초5') {
-                dayLabels = { lesson1: '(Thur)', lesson2: '(Sat)', lesson3: '(Sat)' };
-            } else if (className === '초6') {
-                dayLabels = { lesson1: '(Tue)', lesson2: '(Thur)', lesson3: '(Sat)' };
-            }
-
-            const lessons = [{ key: 'lesson1', label: '1교시' }, { key: 'lesson2', label: '2교시' }, { key: 'lesson3', label: '3교시' }];
-            lessons.forEach(l => {
-                const item = lessonData[l.key];
-                if (!item || (!item.title && !item.desc)) return;
-
-                const dayBadge = dayLabels[l.key] ? `<span class="text-xs font-bold text-rose-500 ml-1.5">${dayLabels[l.key]}</span>` : '';
-
-                const box = document.createElement('div');
-                box.className = 'p-4 rounded-xl border border-indigo-100 dark:border-indigo-900/60 bg-gradient-to-r from-slate-50 to-indigo-50/30 dark:from-slate-800 dark:to-indigo-950/20 space-y-2 shadow-xs';
-                box.innerHTML = `
-                    <div class="flex items-center justify-between border-b border-indigo-100/60 dark:border-indigo-900/40 pb-2">
-                        <div class="flex items-center">
-                            <span class="text-xs font-black text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-950 px-2.5 py-1 rounded-md">${l.label}</span>
-                            ${dayBadge}
-                        </div>
-                        <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">${item.title || ''}</span>
-                    </div>
-                    <p class="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-300 leading-relaxed pt-0.5">${item.desc || ''}</p>
-                    <div class="flex items-center gap-1.5 pt-2 border-t border-slate-200/60 dark:border-slate-700 text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                        <span>📖 교재 범위:</span>
-                        <span class="bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200/50 dark:border-emerald-800">${item.book || '범위 없음'}</span>
-                    </div>
-                `;
-                container.appendChild(box);
-            });
-        }
-
-        function renderStudentHomeworkCards(className, studentName, assignment, progress, satKey) {
-            const listContainer = document.getElementById('homeworkCardsList');
-            listContainer.innerHTML = '';
-
-            if (className.startsWith('중') || className.startsWith('고')) return;
-
-            if (!assignment) {
-                listContainer.innerHTML = '<div class="bg-white dark:bg-slate-800 p-6 rounded-xl border dark:border-slate-700 text-center text-slate-400 dark:text-slate-500 text-xs sm:text-sm">선택한 주차에 등록된 숙제가 없습니다.</div>';
-                const gameBanner = document.getElementById('gameRewardBanner');
-                if (gameBanner) gameBanner.classList.add('hidden');
-                return;
-            }
-
-            if (className.startsWith('초')) {
-                const weekDaysInfo = getWeekDays(satKey);
-                let totalTasksCount = 0;
-                let checkedTasksCount = 0;
-
-                weekDaysInfo.forEach(wd => {
-                    const tasks = assignment[wd.key] || [];
-                    if (tasks.length === 0) return;
-
-                    const dayBox = document.createElement('div');
-                    dayBox.className = 'bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3';
-                    
-                    let tasksHtml = '';
-                    tasks.forEach((taskText, idx) => {
-                        totalTasksCount++;
-                        const taskNum = idx + 1;
-                        const cleanText = taskText.replace(/^\d+[\.\)]\s*/, '');
-                        const taskKey = `${wd.key}_${idx}`;
-                        const isChecked = progress[taskKey] || false;
-                        if (isChecked) checkedTasksCount++;
-
-                        tasksHtml += `
-                            <div class="flex items-center justify-between p-2.5 rounded-xl border transition gap-2 ${isChecked ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800' : 'bg-slate-50 dark:bg-slate-700/60 border-slate-100 dark:border-slate-700'}">
-                                <span class="text-xs sm:text-sm font-medium ${isChecked ? 'text-emerald-950 dark:text-emerald-200 line-through' : 'text-slate-800 dark:text-slate-200'}">
-                                    <strong class="text-indigo-600 dark:text-indigo-400 mr-1.5">${taskNum}.</strong>${cleanText}
-                                </span>
-                                <label class="flex items-center cursor-pointer gap-1.5 shrink-0">
-                                    <span class="text-xs font-semibold ${isChecked ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}">${isChecked ? '완료' : '미완료'}</span>
-                                    <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleDailyHomework('${className}', '${studentName}', '${taskKey}', this.checked)" class="w-4 h-4 text-indigo-600 rounded cursor-pointer">
-                                </label>
-                            </div>
-                        `;
-                    });
-
-                    dayBox.innerHTML = `
-                        <h4 class="font-bold text-indigo-700 dark:text-indigo-300 text-xs sm:text-sm flex items-center gap-1 border-b dark:border-slate-700 pb-2">
-                            <span>📅</span> ${wd.label}
-                        </h4>
-                        <div class="space-y-2">${tasksHtml}</div>
-                    `;
-                    listContainer.appendChild(dayBox);
-                });
-
-                const gameBanner = document.getElementById('gameRewardBanner');
-                if (gameBanner) {
-                    if (totalTasksCount > 0 && checkedTasksCount === totalTasksCount && isGameEligible(className, studentName)) {
-                        gameBanner.classList.remove('hidden');
-                    } else {
-                        gameBanner.classList.add('hidden');
-                    }
-                }
-            }
-        }
-
-        window.toggleDailyHomework = async function(className, studentName, taskKey, isChecked) {
-            const weekSelect = document.getElementById('studentWeekSelect');
-            const satKey = weekSelect ? weekSelect.value : getWeekSatKey(todayStr);
-            const progressDocRef = doc(db, "progress", `${className}_${studentName}_${satKey}`);
-            try {
-                const docSnap = await getDoc(progressDocRef);
-                let data = docSnap.exists() ? docSnap.data() : {};
-                data[taskKey] = isChecked;
-                await setDoc(progressDocRef, data, { merge: true });
-            } catch (error) { showAlert("저장 중 오류가 발생했습니다."); }
+        window.switchStudentTab = (tab) => {
+            document.getElementById('studentLessonTabContent').classList.toggle('hidden', tab !== 'lesson');
+            document.getElementById('studentHomeworkTabContent').classList.toggle('hidden', tab !== 'homework');
         };
 
-        window.saveHomeworkAssignments = async function() {
-            const className = document.getElementById('manageClassSelect').value;
-            const dateStr = document.getElementById('manageDateInput').value;
-            if (!dateStr) { showAlert("날짜를 선택해주세요!"); return; }
-
-            const satKey = getWeekSatKey(dateStr);
-            const assignmentDocRef = doc(db, "assignments", `${className}_${satKey}`);
-            let payload = {};
-
-            const parseLines = (id) => {
-                const el = document.getElementById(id);
-                return el ? el.value.split('\n').map(s => s.trim()).filter(Boolean) : [];
-            };
-            
-            payload = {
-                Sat: parseLines('hwSat'), Sun: parseLines('hwSun'), Mon: parseLines('hwMon'),
-                Tue: parseLines('hwTue'), Wed: parseLines('hwWed'), Thu: parseLines('hwThu'), Fri: parseLines('hwFri')
-            };
-
-            try {
-                await setDoc(assignmentDocRef, payload, { merge: true });
-                showAlert(`[${className}] 선택한 주간 숙제 내용이 실시간 등록되었습니다!`);
-            } catch (error) { showAlert("등록 중 오류가 발생했습니다: " + error.message); }
-        };
-
-        window.saveLessonProgress = async function() {
-            const className = document.getElementById('manageClassSelect').value;
-            const dateStr = document.getElementById('manageDateInput').value;
-            if (!dateStr) { showAlert("날짜를 선택해주세요!"); return; }
-
-            const satKey = getWeekSatKey(dateStr);
-            const lessonDocRef = doc(db, "lessons", `${className}_${satKey}`);
-            
-            const getVal = (id) => {
-                const el = document.getElementById(id);
-                return el ? el.value : '';
-            };
-
-            const payload = {
-                lesson1: { title: getVal('lesson1Title'), desc: getVal('lesson1Desc'), book: getVal('lesson1Book') },
-                lesson2: { title: getVal('lesson2Title'), desc: getVal('lesson2Desc'), book: getVal('lesson2Book') },
-                lesson3: { title: getVal('lesson3Title'), desc: getVal('lesson3Desc'), book: getVal('lesson3Book') }
-            };
-
-            try {
-                await setDoc(lessonDocRef, payload, { merge: true });
-                showAlert(`[${className}] 선택한 주간 수업 진도표가 실시간 등록되었습니다!`);
-            } catch (error) { showAlert("등록 중 오류가 발생했습니다: " + error.message); }
-        };
-
-        window.copyPreviousWeekLesson = async function() {
-            const className = document.getElementById('manageClassSelect').value;
-            const dateStr = document.getElementById('manageDateInput').value;
-            if (!dateStr) { showAlert("기준 날짜를 먼저 선택해주세요!"); return; }
-
-            const currentSat = new Date(getWeekSatKey(dateStr) + 'T00:00:00');
-            currentSat.setDate(currentSat.getDate() - 7);
-            const prevSatKey = `${currentSat.getFullYear()}-${String(currentSat.getMonth() + 1).padStart(2, '0')}-${String(currentSat.getDate()).padStart(2, '0')}`;
-
-            const docRef = doc(db, "lessons", `${className}_${prevSatKey}`);
-            const docSnap = await getDoc(docRef);
-            if (!docSnap.exists()) {
-                showAlert(`[${prevSatKey} 주차]에 저장된 지난 주 진도표 데이터가 없습니다.`);
-                return;
-            }
-
-            const lData = docSnap.data();
-            ['1', '2', '3'].forEach(n => {
-                if (lData[`lesson${n}`]) {
-                    document.getElementById(`lesson${n}Title`).value = lData[`lesson${n}`].title || '';
-                    document.getElementById(`lesson${n}Desc`).value = lData[`lesson${n}`].desc || '';
-                    document.getElementById(`lesson${n}Book`).value = lData[`lesson${n}`].book || '';
-                }
-            });
-            showAlert(`✨ 지난 주(${prevSatKey} 주차) 진도표 내용을 성공적으로 불러왔습니다! 내용을 확인 후 저장하세요.`);
-        };
-
-        window.copyPreviousWeekHomework = async function() {
-            const className = document.getElementById('manageClassSelect').value;
-            const dateStr = document.getElementById('manageDateInput').value;
-            if (!dateStr) { showAlert("기준 날짜를 먼저 선택해주세요!"); return; }
-
-            const currentSat = new Date(getWeekSatKey(dateStr) + 'T00:00:00');
-            currentSat.setDate(currentSat.getDate() - 7);
-            const prevSatKey = `${currentSat.getFullYear()}-${String(currentSat.getMonth() + 1).padStart(2, '0')}-${String(currentSat.getDate()).padStart(2, '0')}`;
-
-            const docRef = doc(db, "assignments", `${className}_${prevSatKey}`);
-            const docSnap = await getDoc(docRef);
-            if (!docSnap.exists()) {
-                showAlert(`[${prevSatKey} 주차]에 저장된 지난 주 숙제 데이터가 없습니다.`);
-                return;
-            }
-
-            const aData = docSnap.data();
-            dayKeys.forEach(k => {
-                const el = document.getElementById(`hw${k}`);
-                if (el) {
-                    el.value = aData[k] ? aData[k].join('\n') : '';
-                }
-            });
-            showAlert(`✨ 지난 주(${prevSatKey} 주차) 숙제 내용을 성공적으로 불러왔습니다! 내용을 확인 후 저장하세요.`);
-        };
-
-        window.exportToCSV = function() {
-            let csvContent = "\uFEFF학년,학생이름,완료율(%)\n";
-            const sortedGrades = getSortedGrades(currentClassData);
-            
-            sortedGrades.forEach(className => {
-                const students = currentClassData[className] || [];
-                students.forEach(student => {
-                    csvContent += `"${className}","${student}","완료율 데이터 연동됨"\n`;
-                });
-            });
-
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.setAttribute("href", url);
-            link.setAttribute("download", `Seattle_Academy_Homework_Status_${todayStr}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        };
-
-        function startTeacherOverviewListener() {
-            if (unsubscribeTeacherOverview) unsubscribeTeacherOverview();
-            const allData = {};
-            const unsubs = [];
-            const satKey = getWeekSatKey(todayStr);
-            const sortedGrades = getSortedGrades(currentClassData);
-
-            sortedGrades.forEach(className => {
-                const students = currentClassData[className] || [];
-                students.forEach(student => {
-                    if (className.startsWith('중') || className.startsWith('고')) {
-                        const ref = doc(db, "selfHomework", `${className}_${student}_${satKey}`);
-                        const unsub = onSnapshot(ref, (snap) => {
-                            allData[`self_${className}_${student}`] = snap.exists() ? snap.data() : {};
-                            renderTeacherOverviewUI(allData);
-                        });
-                        unsubs.push(unsub);
-                    } else {
-                        const ref = doc(db, "progress", `${className}_${student}_${satKey}`);
-                        const unsub = onSnapshot(ref, (snap) => {
-                            allData[`prog_${className}_${student}`] = snap.exists() ? snap.data() : {};
-                            renderTeacherOverviewUI(allData);
-                        });
-                        unsubs.push(unsub);
-                    }
-                });
-            });
-
-            unsubscribeTeacherOverview = () => { unsubs.forEach(u => u()); };
-        }
-
-        function renderTeacherOverviewUI(allData) {
-            const container = document.getElementById('teacherOverviewList');
-            container.innerHTML = '';
-            const sortedGrades = getSortedGrades(currentClassData);
-
-            sortedGrades.forEach(className => {
-                const students = currentClassData[className] || [];
-                if (students.length === 0) return;
-
-                const classSection = document.createElement('div');
-                classSection.className = 'space-y-3 pt-2';
-                
-                const classHeader = document.createElement('h4');
-                classHeader.className = 'text-xs sm:text-sm font-bold text-indigo-900 dark:text-indigo-300 border-b dark:border-slate-700 pb-1.5';
-                classHeader.innerText = `${className} 과정`;
-                classSection.appendChild(classHeader);
-
-                students.forEach(student => {
-                    const studentCard = document.createElement('div');
-                    studentCard.className = 'bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 space-y-3';
-
-                    let subjects = [];
-                    if (className.startsWith('중') || className.startsWith('고')) {
-                        const data = allData[`self_${className}_${student}`] || {};
-                        subjects = [
-                            { key: 'Reading', label: 'Reading' },
-                            { key: 'Listening', label: 'Listening' },
-                            { key: 'Grammar', label: 'Grammar' },
-                            { key: 'Voca', label: 'Voca' },
-                            { key: 'Etc', label: '기타(Etc)' }
-                        ];
-
-                        let doneCount = 0;
-                        let rowsHtml = '';
-
-                        subjects.forEach(sub => {
-                            const subInfo = data[sub.key] || { text: '', done: false };
-                            if (subInfo.done) doneCount++;
-                            const statusMark = subInfo.done ? 'O' : 'X';
-                            const statusColor = subInfo.done ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-rose-500 font-bold';
-                            const textDisplay = subInfo.text ? subInfo.text : '<span class="text-slate-300 dark:text-slate-600">내용 없음</span>';
-
-                            rowsHtml += `
-                                <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-900/60 px-3 py-2 rounded-xl border border-slate-100 dark:border-slate-700 text-xs gap-3">
-                                    <span class="font-bold text-slate-700 dark:text-slate-300 shrink-0 w-24">${sub.label} <span class="${statusColor}">(${statusMark})</span></span>
-                                    <span class="text-slate-600 dark:text-slate-400 text-right truncate">${textDisplay}</span>
-                                </div>
-                            `;
-                        });
-
-                        const percent = Math.round((doneCount / subjects.length) * 100);
-
-                        studentCard.innerHTML = `
-                            <div class="flex justify-between items-center">
-                                <span class="font-bold text-sm text-slate-900 dark:text-slate-100">${student}</span>
-                                <div class="flex items-center gap-2">
-                                    <div class="w-24 bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-                                        <div class="bg-indigo-600 dark:bg-indigo-400 h-full transition-all" style="width: ${percent}%"></div>
-                                    </div>
-                                    <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400 w-9 text-right">${percent}%</span>
-                                </div>
-                            </div>
-                            <div class="space-y-1.5">${rowsHtml}</div>
-                        `;
-                    } else {
-                        const data = allData[`prog_${className}_${student}`] || {};
-                        const keys = Object.keys(data);
-                        const doneCount = keys.filter(k => data[k] === true).length;
-                        const totalCount = keys.length || 1;
-                        const percent = Math.round((doneCount / totalCount) * 100);
-
-                        studentCard.innerHTML = `
-                            <div class="flex justify-between items-center">
-                                <span class="font-bold text-sm text-slate-900 dark:text-slate-100">${student}</span>
-                                <div class="flex items-center gap-2">
-                                    <div class="w-24 bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-                                        <div class="bg-emerald-600 dark:bg-emerald-400 h-full transition-all" style="width: ${percent}%"></div>
-                                    </div>
-                                    <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 w-9 text-right">${percent}%</span>
-                                </div>
-                            </div>
-                            <div class="text-xs text-slate-500 dark:text-slate-400 py-1">초등부 일일 숙제 체크리스트 연동됨 (완료율: ${percent}%)</div>
-                        `;
-                    }
-
-                    classSection.appendChild(studentCard);
-                });
-
-                container.appendChild(classSection);
-            });
-        }
-    </script>
-
-    <!-- 🎮 미니게임 (모바일 반응형 터치 연동) -->
-    <script>
-        let animationFrameId = null;
-        let isGameRunning = false;
-        let currentGameType = 'flappy';
-        let score = 0;
-        let highScores = { flappy: 0, brick: 0, snake: 0 };
-        let frameCount = 0;
-
-        let gameTimeRemaining = 600;
-        let gameTimerInterval = null;
-
-        function getWeeklyRotatedGame() {
-            const now = new Date();
-            const startOfYear = new Date(now.getFullYear(), 0, 1);
-            const pastDaysOfYear = (now - startOfYear) / 86400000;
-            const weekNumber = Math.ceil((pastDaysOfYear + startOfYear.getDay() + 1) / 7);
-            
-            const rotationIndex = weekNumber % 3;
-            if (rotationIndex === 0) return 'flappy';
-            if (rotationIndex === 1) return 'brick';
-            return 'snake';
-        }
-
-        window.openMiniGameModal = function() {
-            document.getElementById('miniGameModal').classList.remove('hidden');
-            
-            const studentTitle = document.getElementById('studentGameRewardTitle');
-            if (studentTitle) {
-                studentTitle.innerText = activeStudentName || "학생";
-            }
-
-            const weeklyGame = getWeeklyRotatedGame();
-            selectWeeklyRotatedGame(weeklyGame);
-            start10MinTimer();
-        };
-
-        window.closeMiniGameModal = function() {
-            document.getElementById('miniGameModal').classList.add('hidden');
-            isGameRunning = false;
-            if (animationFrameId) cancelAnimationFrame(animationFrameId);
-            if (gameTimerInterval) clearInterval(gameTimerInterval);
-        };
-
-        function start10MinTimer() {
-            if (gameTimerInterval) clearInterval(gameTimerInterval);
-            gameTimeRemaining = 600;
-            updateTimerDisplay();
-
-            gameTimerInterval = setInterval(() => {
-                gameTimeRemaining--;
-                updateTimerDisplay();
-
-                if (gameTimeRemaining <= 0) {
-                    clearInterval(gameTimerInterval);
-                    isGameRunning = false;
-                    if (animationFrameId) cancelAnimationFrame(animationFrameId);
-                    showAlert("⏰ [10분 제한시간 종료] 오늘 허용된 게임 시간이 모두 지나 게임이 자동으로 종료됩니다. 수고했어요!");
-                    closeMiniGameModal();
-                }
-            }, 1000);
-        }
-
-        function updateTimerDisplay() {
-            const minutes = Math.floor(gameTimeRemaining / 60);
-            const seconds = gameTimeRemaining % 60;
-            const str = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-            const display = document.getElementById('gameTimerDisplay');
-            if (display) display.innerText = str;
-        }
-
-        function selectWeeklyRotatedGame(type) {
-            isGameRunning = false;
-            if (animationFrameId) cancelAnimationFrame(animationFrameId);
-            currentGameType = type;
-
-            const tabs = { flappy: 'tabFlappy', brick: 'tabBrick', snake: 'tabSnake' };
-            Object.keys(tabs).forEach(k => {
-                const btn = document.getElementById(tabs[k]);
-                if (k === type) {
-                    btn.className = "py-2 rounded-xl text-center bg-amber-500 text-slate-950 font-black border border-amber-400 shadow-sm";
-                } else {
-                    btn.className = "py-2 rounded-xl text-center text-slate-600 font-bold bg-slate-900/50";
-                }
-            });
-
-            const snakeCtrl = document.getElementById('snakeControls');
-            const helpText = document.getElementById('gameControlHelp');
-
-            if (type === 'flappy') {
-                document.getElementById('gameTitleDisplay').innerText = "🏃 Flappy Jump (1주차)";
-                helpText.innerText = "💡 조작법: 화면을 터치하거나 클릭하여 점프!";
-                snakeCtrl.classList.add('hidden');
-            } else if (type === 'brick') {
-                document.getElementById('gameTitleDisplay').innerText = "🧱 블록 깨기 (2주차)";
-                helpText.innerText = "💡 조작법: 화면을 터치하고 좌우로 드래그하여 패들 조종!";
-                snakeCtrl.classList.add('hidden');
-            } else if (type === 'snake') {
-                document.getElementById('gameTitleDisplay').innerText = "🐍 스네이크 (3주차)";
-                helpText.innerText = "💡 조작법: 아래의 방향 버튼 패드를 이용해 조종!";
-                snakeCtrl.classList.remove('hidden');
-            }
-
-            document.getElementById('gameHighScoreText').innerText = highScores[type];
-            showOverlay("🕹️ 이번 주 미니게임", "이번 주에 지정된 1개 게임입니다. 시작 버튼을 누르세요!", "🚀 게임 시작하기");
-            drawInitialPreview();
-        }
-
-        function showOverlay(title, desc, btnText) {
-            document.getElementById('gameOverlay').classList.remove('hidden');
-            document.getElementById('overlayTitle').innerText = title;
-            document.getElementById('overlayDesc').innerText = desc;
-            document.getElementById('startGameBtn').innerText = btnText;
-        }
-
-        window.startSelectedGame = function() {
-            document.getElementById('gameOverlay').classList.add('hidden');
-            score = 0;
-            frameCount = 0;
-            document.getElementById('gameScoreText').innerText = "0";
-            isGameRunning = true;
-
-            if (animationFrameId) cancelAnimationFrame(animationFrameId);
-
-            if (currentGameType === 'flappy') initFlappy();
-            else if (currentGameType === 'brick') initBrick();
-            else if (currentGameType === 'snake') initSnake();
-
-            gameLoop();
-        };
-
-        let bird = { x: 50, y: 100, vy: 0, gravity: 0.35, jump: -6, radius: 12 };
-        let pipes = [];
-
-        function initFlappy() {
-            const canvas = document.getElementById('gameCanvas');
-            bird.y = canvas.height / 2;
-            bird.vy = 0;
-            pipes = [];
-        }
-
-        function updateFlappy() {
-            bird.vy += bird.gravity;
-            bird.y += bird.vy;
-
-            const canvas = document.getElementById('gameCanvas');
-            if (bird.y + bird.radius > canvas.height || bird.y - bird.radius < 0) {
-                endGame("💥 장애물 또는 화면 경계에 충돌했습니다!");
-                return;
-            }
-
-            if (frameCount % 90 === 0) {
-                const gap = 85;
-                const minTop = 30;
-                const maxTop = canvas.height - gap - 30;
-                const topH = Math.floor(Math.random() * (maxTop - minTop + 1)) + minTop;
-                pipes.push({ x: canvas.width, top: topH, bottom: canvas.height - topH - gap, passed: false });
-            }
-
-            for (let i = pipes.length - 1; i >= 0; i--) {
-                const p = pipes[i];
-                p.x -= 2.2;
-
-                if (p.x + 36 < 0) {
-                    pipes.splice(i, 1);
-                    continue;
-                }
-
-                if (bird.x + bird.radius > p.x && bird.x - bird.radius < p.x + 36) {
-                    if (bird.y - bird.radius < p.top || bird.y + bird.radius > canvas.height - p.bottom) {
-                        endGame("💥 기둥에 충돌했습니다!");
-                        return;
-                    }
-                }
-
-                if (!p.passed && p.x + 36 < bird.x) {
-                    p.passed = true;
-                    score += 10;
-                    document.getElementById('gameScoreText').innerText = score;
-                }
-            }
-        }
-
-        function drawFlappy(ctx, canvas) {
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            ctx.fillStyle = '#f59e0b';
-            ctx.beginPath();
-            ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(bird.x + 4, bird.y - 3, 4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#000';
-            ctx.beginPath();
-            ctx.arc(bird.x + 5, bird.y - 3, 1.5, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = '#10b981';
-            pipes.forEach(p => {
-                ctx.fillRect(p.x, 0, 36, p.top);
-                ctx.fillRect(p.x, canvas.height - p.bottom, 36, p.bottom);
-            });
-        }
-
-        let paddle = { x: 170, w: 75, h: 10, speed: 6 };
-        let ball = { x: 220, y: 180, dx: 3, dy: -3, radius: 6 };
-        let bricks = [];
-        let paddleMove = 0;
-
-        function initBrick() {
-            const canvas = document.getElementById('gameCanvas');
-            paddle.x = (canvas.width - paddle.w) / 2;
-            ball.x = canvas.width / 2;
-            ball.y = canvas.height - 30;
-            ball.dx = (Math.random() > 0.5 ? 1 : -1) * 3;
-            ball.dy = -3.5;
-
-            bricks = [];
-            const rows = 4, cols = 7;
-            const bWidth = 54, bHeight = 14, padding = 7, offsetTop = 25, offsetLeft = 12;
-
-            for (let r = 0; r < rows; r++) {
-                for (let c = 0; c < cols; c++) {
-                    bricks.push({
-                        x: offsetLeft + c * (bWidth + padding),
-                        y: offsetTop + r * (bHeight + padding),
-                        w: bWidth,
-                        h: bHeight,
-                        alive: true,
-                        color: r === 0 ? '#ef4444' : (r === 1 ? '#f59e0b' : (r === 2 ? '#10b981' : '#3b82f6'))
-                    });
-                }
-            }
-        }
-
-        function updateBrick() {
-            const canvas = document.getElementById('gameCanvas');
-
-            paddle.x += paddleMove * paddle.speed;
-            if (paddle.x < 0) paddle.x = 0;
-            if (paddle.x + paddle.w > canvas.width) paddle.x = canvas.width - paddle.w;
-
-            ball.x += ball.dx;
-            ball.y += ball.dy;
-
-            if (ball.x + ball.radius > canvas.width || ball.x - ball.radius < 0) {
-                ball.dx = -ball.dx;
-            }
-            if (ball.y - ball.radius < 0) {
-                ball.dy = -ball.dy;
-            } else if (ball.y + ball.radius > canvas.height) {
-                endGame("💥 공이 아래로 떨어졌습니다!");
-                return;
-            }
-
-            if (ball.y + ball.radius >= canvas.height - 15 && ball.x >= paddle.x && ball.x <= paddle.x + paddle.w) {
-                ball.dy = -Math.abs(ball.dy);
-            }
-
-            let aliveCount = 0;
-            bricks.forEach(b => {
-                if (b.alive) {
-                    aliveCount++;
-                    if (ball.x > b.x && ball.x < b.x + b.w && ball.y - ball.radius < b.y + b.h && ball.y + ball.radius > b.y) {
-                        b.alive = false;
-                        ball.dy = -ball.dy;
-                        score += 15;
-                        document.getElementById('gameScoreText').innerText = score;
-                    }
-                }
-            });
-
-            if (aliveCount === 0) {
-                endGame("🎉 승리! 모든 블록을 파괴했습니다!");
-            }
-        }
-
-        function drawBrick(ctx, canvas) {
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            ctx.fillStyle = '#6366f1';
-            ctx.fillRect(paddle.x, canvas.height - 15, paddle.w, paddle.h);
-
-            ctx.fillStyle = '#f59e0b';
-            ctx.beginPath();
-            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
-            ctx.fill();
-
-            bricks.forEach(b => {
-                if (b.alive) {
-                    ctx.fillStyle = b.color;
-                    ctx.fillRect(b.x, b.y, b.w, b.h);
-                }
-            });
-        }
-
-        let snake = [];
-        let food = { x: 0, y: 0 };
-        let snakeDir = { x: 1, y: 0 };
-        let nextDir = { x: 1, y: 0 };
-        const gridSize = 14;
-
-        function initSnake() {
-            snake = [
-                { x: 8, y: 8 },
-                { x: 7, y: 8 },
-                { x: 6, y: 8 }
+        function renderSelfCards(grade, name, satKey, data) {
+            const subs = [
+                { key: 'Reading', label: 'Reading' },
+                { key: 'Listening', label: 'Listening' },
+                { key: 'Grammar', label: 'Grammar' },
+                { key: 'Voca', label: 'Voca' },
+                { key: 'Etc', label: '기타(Etc)' }
             ];
-            snakeDir = { x: 1, y: 0 };
-            nextDir = { x: 1, y: 0 };
-            placeSnakeFood();
+            document.getElementById('homeworkCardsList').innerHTML = subs.map(s => {
+                const item = data?.[s.key] || { text: '', done: false };
+                return `<div class="p-4 rounded-xl border ${item.done ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'} space-y-2.5">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs sm:text-sm font-bold text-indigo-500">${s.label}</span>
+                        <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+                            <span class="${item.done ? 'text-emerald-500' : 'text-rose-500'}">${item.done ? '완료(O)' : '미완료(X)'}</span>
+                            <input type="checkbox" ${item.done ? 'checked' : ''} onchange="saveSelfField('${grade}','${name}','${satKey}','${s.key}',{done:this.checked})" class="w-4 h-4">
+                        </label>
+                    </div>
+                    <textarea id="self_${s.key}" rows="2" placeholder="${s.label} 숙제 내용" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-xs sm:text-sm">${item.text || ''}</textarea>
+                    <button type="button" onclick="saveSelfField('${grade}','${name}','${satKey}','${s.key}',{text:document.getElementById('self_${s.key}').value},true)" class="w-full py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl">저장</button>
+                </div>`;
+            }).join('');
         }
 
-        function placeSnakeFood() {
-            const canvas = document.getElementById('gameCanvas');
-            const maxCols = Math.floor(canvas.width / gridSize);
-            const maxRows = Math.floor(canvas.height / gridSize);
-            food.x = Math.floor(Math.random() * (maxCols - 2)) + 1;
-            food.y = Math.floor(Math.random() * (maxRows - 2)) + 1;
-        }
+        window.onStudentWeekChange = async () => {
+            const grade = document.getElementById('gradeSelect').value;
+            const satKey = document.getElementById('studentWeekSelect').value || getWeekSatKey(todayStr);
+            if (unsubStudent) { unsubStudent(); unsubStudent = null; }
+            await ensureAuth();
 
-        window.setSnakeDir = function(dirName) {
-            if (dirName === 'UP' && snakeDir.y === 0) nextDir = { x: 0, y: -1 };
-            if (dirName === 'DOWN' && snakeDir.y === 0) nextDir = { x: 0, y: 1 };
-            if (dirName === 'LEFT' && snakeDir.x === 0) nextDir = { x: -1, y: 0 };
-            if (dirName === 'RIGHT' && snakeDir.x === 0) nextDir = { x: 1, y: 0 };
+            const docId = `${grade}_${activeStudentName}_${satKey}`;
+            document.getElementById('docDebugInfo').textContent = `문서: selfHomework/${docId}`;
+            const ref = doc(db, 'selfHomework', docId);
+
+            // 1) 즉시 1회 읽기 (리스너 지연/차단 대비)
+            try {
+                const snap = await getDoc(ref);
+                renderSelfCards(grade, activeStudentName, satKey, snap.exists() ? snap.data() : {});
+            } catch (e) {
+                renderSelfCards(grade, activeStudentName, satKey, {});
+            }
+
+            // 2) 실시간 구독
+            unsubStudent = onSnapshot(ref, (snap) => {
+                if (snap.exists()) renderSelfCards(grade, activeStudentName, satKey, snap.data());
+            }, () => {});
         };
 
-        function updateSnake() {
-            if (frameCount % 6 !== 0) return;
+        window.saveSelfField = async (grade, name, satKey, sub, patch, notify = false) => {
+            await ensureAuth();
+            await setDoc(doc(db, 'selfHomework', `${grade}_${name}_${satKey}`), { [sub]: patch }, { merge: true });
+            if (notify) alert('저장되었습니다.');
+        };
 
-            snakeDir = { ...nextDir };
-            const head = { x: snake[0].x + snakeDir.x, y: snake[0].y + snakeDir.y };
-            const canvas = document.getElementById('gameCanvas');
-            const maxCols = Math.floor(canvas.width / gridSize);
-            const maxRows = Math.floor(canvas.height / gridSize);
+        window.addNewStudent = async () => {
+            const cls = document.getElementById('adminTargetClass').value;
+            const name = document.getElementById('newStudentNameInput').value.trim();
+            if (!name) return;
+            const updated = normalizeRoster(currentClassData);
+            if (!updated[cls].includes(name)) updated[cls].push(name);
+            currentClassData = updated; saveCache(updated); refreshAllRosterUI();
+            document.getElementById('newStudentNameInput').value = '';
+            await ensureAuth();
+            await setDoc(doc(db, 'settings', 'classData'), updated, { merge: true });
+        };
 
-            if (head.x < 0 || head.x >= maxCols || head.y < 0 || head.y >= maxRows) {
-                endGame("💥 벽에 충돌했습니다!");
-                return;
-            }
+        window.deleteStudent = async (cls, name) => {
+            const updated = normalizeRoster(currentClassData);
+            updated[cls] = (updated[cls] || []).filter(s => s !== name);
+            currentClassData = updated; saveCache(updated); refreshAllRosterUI();
+            await ensureAuth();
+            await setDoc(doc(db, 'settings', 'classData'), updated, { merge: true });
+        };
 
-            for (let i = 0; i < snake.length; i++) {
-                if (snake[i].x === head.x && snake[i].y === head.y) {
-                    endGame("💥 자신의 몸에 부딪혔습니다!");
-                    return;
+        window.startTeacherOverviewListener = async () => {
+            if (unsubOverview) { unsubOverview(); unsubOverview = null; }
+            await ensureAuth();
+            const satKey = getWeekSatKey(document.getElementById('manageDateInput').value || todayStr);
+            const store = {};
+            const unsubs = [];
+
+            for (const cls of gradeOrder) {
+                for (const name of (currentClassData[cls] || [])) {
+                    const col = (cls.startsWith('중') || cls.startsWith('고')) ? 'selfHomework' : 'progress';
+                    const ref = doc(db, col, `${cls}_${name}_${satKey}`);
+                    try {
+                        const snap = await getDoc(ref);
+                        store[`${cls}|${name}`] = snap.exists() ? snap.data() : {};
+                    } catch (e) {}
+                    unsubs.push(onSnapshot(ref, (snap) => {
+                        store[`${cls}|${name}`] = snap.exists() ? snap.data() : {};
+                        renderOverview(satKey, store);
+                    }, () => {}));
                 }
             }
+            unsubOverview = () => unsubs.forEach(u => u());
+            renderOverview(satKey, store);
+        };
 
-            snake.unshift(head);
-
-            if (head.x === food.x && head.y === food.y) {
-                score += 20;
-                document.getElementById('gameScoreText').innerText = score;
-                placeSnakeFood();
-            } else {
-                snake.pop();
-            }
+        function renderOverview(satKey, store) {
+            const subs = ['Reading', 'Listening', 'Grammar', 'Voca', 'Etc'];
+            document.getElementById('teacherOverviewList').innerHTML = gradeOrder.map(cls => {
+                const list = currentClassData[cls] || [];
+                if (!list.length) return '';
+                const isSec = cls.startsWith('중') || cls.startsWith('고');
+                return `<div class="space-y-2"><h4 class="text-xs font-bold text-indigo-400 border-b dark:border-slate-700 pb-1">${cls} 과정 (${satKey})</h4>${list.map(name => {
+                    const d = store[`${cls}|${name}`] || {};
+                    if (!isSec) {
+                        const keys = Object.keys(d);
+                        const done = keys.filter(k => d[k] === true).length;
+                        const pct = keys.length ? Math.round((done / keys.length) * 100) : 0;
+                        return `<div class="p-3 rounded-xl border dark:border-slate-700 flex justify-between text-xs font-bold"><span>${name}</span><span class="text-emerald-400">${pct}%</span></div>`;
+                    }
+                    const done = subs.filter(k => d[k]?.done).length;
+                    const pct = Math.round((done / subs.length) * 100);
+                    return `<div class="p-4 rounded-2xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-1.5">
+                        <div class="flex justify-between text-xs font-bold"><span>${name}</span><span class="text-indigo-400">${pct}%</span></div>
+                        ${subs.map(k => `<div class="flex justify-between px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 text-[11px]"><span>${k === 'Etc' ? '기타(Etc)' : k} <span class="${d[k]?.done ? 'text-emerald-500' : 'text-rose-500'}">(${d[k]?.done ? 'O' : 'X'})</span></span><span class="text-slate-400 truncate max-w-[60%]">${d[k]?.text || '내용 없음'}</span></div>`).join('')}
+                    </div>`;
+                }).join('')}</div>`;
+            }).join('') || '<p class="text-xs text-slate-400 text-center py-4">등록된 학생이 없습니다.</p>';
         }
 
-        function drawSnake(ctx, canvas) {
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            ctx.fillStyle = '#ef4444';
-            ctx.fillRect(food.x * gridSize, food.y * gridSize, gridSize - 1, gridSize - 1);
-
-            snake.forEach((s, idx) => {
-                ctx.fillStyle = idx === 0 ? '#10b981' : '#34d399';
-                ctx.fillRect(s.x * gridSize, s.y * gridSize, gridSize - 1, gridSize - 1);
-            });
-        }
-
-        function gameLoop() {
-            if (!isGameRunning) return;
-
-            const canvas = document.getElementById('gameCanvas');
-            const ctx = canvas.getContext('2d');
-            frameCount++;
-
-            if (currentGameType === 'flappy') {
-                updateFlappy();
-                drawFlappy(ctx, canvas);
-            } else if (currentGameType === 'brick') {
-                updateBrick();
-                drawBrick(ctx, canvas);
-            } else if (currentGameType === 'snake') {
-                updateSnake();
-                drawSnake(ctx, canvas);
-            }
-
-            if (isGameRunning) {
-                animationFrameId = requestAnimationFrame(gameLoop);
-            }
-        }
-
-        function drawInitialPreview() {
-            const canvas = document.getElementById('gameCanvas');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#0f172a';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#64748b';
-            ctx.font = 'bold 13px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText("🚀 시작 버튼을 누르면 게임이 시작됩니다!", canvas.width / 2, canvas.height / 2);
-        }
-
-        function endGame(msg) {
-            isGameRunning = false;
-            if (animationFrameId) cancelAnimationFrame(animationFrameId);
-
-            if (score > highScores[currentGameType]) {
-                highScores[currentGameType] = score;
-                document.getElementById('gameHighScoreText').innerText = score;
-            }
-
-            showOverlay("GAME OVER", `${msg}\n최종 점수: ${score}점`, "🔄 다시 도전하기");
-        }
-
-        window.addEventListener('keydown', (e) => {
-            if (!isGameRunning) return;
-
-            if (currentGameType === 'flappy') {
-                if (e.code === 'Space') {
-                    bird.vy = bird.jump;
-                    e.preventDefault();
-                }
-            } else if (currentGameType === 'brick') {
-                if (e.key === 'ArrowLeft') paddleMove = -1;
-                if (e.key === 'ArrowRight') paddleMove = 1;
-            } else if (currentGameType === 'snake') {
-                if (e.key === 'ArrowUp') setSnakeDir('UP');
-                if (e.key === 'ArrowDown') setSnakeDir('DOWN');
-                if (e.key === 'ArrowLeft') setSnakeDir('LEFT');
-                if (e.key === 'ArrowRight') setSnakeDir('RIGHT');
-            }
-        });
-
-        window.addEventListener('keyup', (e) => {
-            if (currentGameType === 'brick') {
-                if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') paddleMove = 0;
-            }
-        });
-
-        const canvasEl = document.getElementById('gameCanvas');
-        if (canvasEl) {
-            canvasEl.addEventListener('click', () => {
-                if (isGameRunning && currentGameType === 'flappy') {
-                    bird.vy = bird.jump;
-                }
-            });
-
-            // 모바일 터치 이벤트 연동 (탭 및 드래그 조작 지원)
-            canvasEl.addEventListener('touchstart', (e) => {
-                if (isGameRunning && currentGameType === 'flappy') {
-                    bird.vy = bird.jump;
-                    e.preventDefault();
-                }
-            }, { passive: false });
-
-            canvasEl.addEventListener('touchmove', (e) => {
-                if (isGameRunning && currentGameType === 'brick') {
-                    const rect = canvasEl.getBoundingClientRect();
-                    const touchX = e.touches[0].clientX - rect.left;
-                    paddle.x = (touchX / canvasEl.clientWidth) * canvasEl.width - paddle.w / 2;
-                    e.preventDefault();
-                }
-            }, { passive: false });
-
-            canvasEl.addEventListener('mousemove', (e) => {
-                if (isGameRunning && currentGameType === 'brick') {
-                    const rect = canvasEl.getBoundingClientRect();
-                    const mouseX = e.clientX - rect.left;
-                    paddle.x = (mouseX / canvasEl.clientWidth) * canvasEl.width - paddle.w / 2;
-                }
-            });
-        }
+        refreshAllRosterUI();
     </script>
 </body>
 </html>
