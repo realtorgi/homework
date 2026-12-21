@@ -502,6 +502,21 @@
         </div>
     </div>
 
+    <!-- 커스텀 확인(Confirm) 모달 -->
+    <div id="customConfirmModal" class="hidden fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-5 sm:p-6 space-y-4 shadow-xl border border-slate-200 dark:border-slate-700 text-center">
+            <div class="text-3xl">❓</div>
+            <div>
+                <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100">확인 요청</h3>
+                <p id="customConfirmText" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed"></p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <button onclick="resolveCustomConfirm(false)" class="py-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs sm:text-sm rounded-xl transition active:scale-95">취소</button>
+                <button onclick="resolveCustomConfirm(true)" class="py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm rounded-xl transition active:scale-95">확인</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 다크 모드 토글 스크립트 -->
     <script>
         function applyDarkMode(isDark) {
@@ -555,7 +570,20 @@
         const gradeOrder = ['초5', '초6', '중1', '중2', '중3', '고1', '고2', '고3'];
         const dayKeys = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 
-        const defaultClassData = {
+        // 요청하신 현재 확정 명단 (초5 없음, 중2 혜원/건형 추가, 중3 예준 추가, 고1 우석 제거, 고3 없음)
+        const initialRosterData = {
+            "초5": [],
+            "초6": ["John", "Doyun", "Jia"],
+            "중1": ["수혁", "태영"],
+            "중2": ["윤영", "혜인", "유민", "유진", "주원", "혜원", "건형"],
+            "중3": ["서윤", "예준"],
+            "고1": ["수현", "태욱", "나경", "소연"],
+            "고2": ["동현", "규민"],
+            "고3": []
+        };
+
+        // 구버전 기본 명단 패턴 감지 (기존 데이터가 예전 초기값으로 되돌아가 있던 경우 1회성 마이그레이션용)
+        const legacyDefaultRoster = {
             "초5": ["Rije", "Riahn", "Elin"],
             "초6": ["John", "Doyun", "Jia"],
             "중1": ["수혁", "태영"],
@@ -566,7 +594,9 @@
             "고3": ["휘준", "리후", "영아"]
         };
 
+        const LOCAL_STORAGE_ROSTER_KEY = 'seattle_academy_roster_v2';
         let currentClassData = {};
+        let isRosterMigrated = false;
         let activeStudentName = "유진";
         let selectedTestCategory = 1;
         let unsubscribeClassData = null;
@@ -589,6 +619,26 @@
         window.closeCustomAlert = function() {
             const modal = document.getElementById('customAlertModal');
             if(modal) modal.classList.add('hidden');
+        };
+
+        let confirmResolver = null;
+        window.showConfirm = function(message) {
+            return new Promise((resolve) => {
+                confirmResolver = resolve;
+                const modal = document.getElementById('customConfirmModal');
+                const textEl = document.getElementById('customConfirmText');
+                if (textEl) textEl.innerText = message;
+                if (modal) modal.classList.remove('hidden');
+            });
+        };
+
+        window.resolveCustomConfirm = function(result) {
+            const modal = document.getElementById('customConfirmModal');
+            if (modal) modal.classList.add('hidden');
+            if (confirmResolver) {
+                confirmResolver(result);
+                confirmResolver = null;
+            }
         };
 
         function getWeekSatKey(dateString) {
@@ -718,33 +768,108 @@
             });
         }
 
-        function initClassDataSync() {
-            const classDocRef = doc(db, "settings", "classData");
-            unsubscribeClassData = onSnapshot(classDocRef, async (docSnap) => {
-                if (!docSnap.exists()) {
-                    // DB 문서가 전혀 없는 최초 1회에만 기본 명단 생성
-                    await setDoc(classDocRef, defaultClassData);
-                    currentClassData = JSON.parse(JSON.stringify(defaultClassData));
-                    refreshAllUI();
-                    return;
-                }
-
-                // 기존 DB 데이터가 있으면 절대 defaultClassData로 덮어쓰지 않음 (빈 배열 유지)
-                const rawData = docSnap.data() || {};
-                const normalizedData = {};
-
-                gradeOrder.forEach((grade) => {
-                    normalizedData[grade] = Array.isArray(rawData[grade]) ? rawData[grade] : [];
-                });
-
+        // 데이터 정규화: 학년 배열이 비어 있더라도 절대 초기값으로 덮어쓰지 않고 빈 배열([]) 그대로 유지
+        function normalizeRosterData(rawData) {
+            const normalized = {};
+            gradeOrder.forEach((grade) => {
+                normalized[grade] = Array.isArray(rawData?.[grade]) ? [...rawData[grade]] : [];
+            });
+            if (rawData && typeof rawData === 'object') {
                 Object.keys(rawData).forEach((key) => {
-                    if (!(key in normalizedData) && Array.isArray(rawData[key])) {
-                        normalizedData[key] = rawData[key];
+                    if (!(key in normalized) && Array.isArray(rawData[key])) {
+                        normalized[key] = [...rawData[key]];
                     }
                 });
+            }
+            return normalized;
+        }
 
-                currentClassData = normalizedData;
+        // 두 명단이 완전히 동일한지 비교 (구버전 초기값 감지용)
+        function isSameRoster(a, b) {
+            return gradeOrder.every((g) => {
+                const arrA = Array.isArray(a?.[g]) ? a[g] : [];
+                const arrB = Array.isArray(b?.[g]) ? b[g] : [];
+                if (arrA.length !== arrB.length) return false;
+                return arrA.every((val, idx) => val === arrB[idx]);
+            });
+        }
+
+        // 로컬 캐시 백업 저장 (네트워크 지연/오프라인 시에도 변경 사항 유실 방지)
+        function saveRosterToLocalCache(rosterObj) {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_ROSTER_KEY, JSON.stringify(rosterObj));
+            } catch (e) {
+                console.warn('로컬 백업 저장 실패:', e);
+            }
+        }
+
+        function loadRosterFromLocalCache() {
+            try {
+                const saved = localStorage.getItem(LOCAL_STORAGE_ROSTER_KEY);
+                if (!saved) return null;
+                return normalizeRosterData(JSON.parse(saved));
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // Firestore 및 로컬 캐시 양방향 영구 동기화
+        function initClassDataSync() {
+            // 1. 초기 렌더링 즉시 반영을 위해 로컬 캐시 우선 로드
+            const cachedRoster = loadRosterFromLocalCache();
+            if (cachedRoster) {
+                currentClassData = cachedRoster;
                 refreshAllUI();
+            }
+
+            const classDocRef = doc(db, "settings", "classData");
+            unsubscribeClassData = onSnapshot(classDocRef, async (docSnap) => {
+                try {
+                    if (!docSnap.exists()) {
+                        // Firestore 문서가 전혀 없는 경우에만 확정 명단으로 최초 1회 생성
+                        const seedData = normalizeRosterData(initialRosterData);
+                        currentClassData = seedData;
+                        saveRosterToLocalCache(seedData);
+                        await setDoc(classDocRef, {
+                            ...seedData,
+                            _rosterVersion: 2,
+                            _updatedAt: new Date().toISOString()
+                        });
+                        refreshAllUI();
+                        return;
+                    }
+
+                    const rawData = docSnap.data() || {};
+                    const normalizedData = normalizeRosterData(rawData);
+
+                    // 기존 DB가 아직 구버전 초기 명단(v1) 상태 그대로 멈춰있는 경우, 요청하신 5가지 변경사항이 반영된 명단으로 1회 자동 업데이트
+                    if (!rawData._rosterVersion && !isRosterMigrated && isSameRoster(normalizedData, legacyDefaultRoster)) {
+                        isRosterMigrated = true;
+                        const upgradedData = normalizeRosterData(initialRosterData);
+                        currentClassData = upgradedData;
+                        saveRosterToLocalCache(upgradedData);
+                        await setDoc(classDocRef, {
+                            ...upgradedData,
+                            _rosterVersion: 2,
+                            _updatedAt: new Date().toISOString()
+                        });
+                        refreshAllUI();
+                        return;
+                    }
+
+                    // 이미 저장된 사용자 명단이 있으면 어떠한 경우에도 초기값으로 되돌리지 않고 그대로 유지
+                    currentClassData = normalizedData;
+                    saveRosterToLocalCache(normalizedData);
+                    refreshAllUI();
+                } catch (err) {
+                    console.error("명단 동기화 오류:", err);
+                }
+            }, (error) => {
+                console.error("Firestore 실시간 리스너 오류:", error);
+                if (Object.keys(currentClassData).length === 0) {
+                    currentClassData = cachedRoster || normalizeRosterData(initialRosterData);
+                    refreshAllUI();
+                }
             });
         }
 
@@ -1380,25 +1505,43 @@
                 return;
             }
 
-            currentClassData[className].push(studentName);
+            const updatedData = normalizeRosterData(currentClassData);
+            updatedData[className].push(studentName);
+            currentClassData = updatedData;
+            saveRosterToLocalCache(updatedData);
+            refreshAllUI();
+
             const classDocRef = doc(db, "settings", "classData");
             try {
-                await setDoc(classDocRef, currentClassData);
+                await setDoc(classDocRef, {
+                    ...updatedData,
+                    _rosterVersion: 2,
+                    _updatedAt: new Date().toISOString()
+                });
                 document.getElementById('newStudentNameInput').value = '';
-                showAlert(`[${className}] ${studentName} 학생이 추가되었습니다!`);
+                showAlert(`[${className}] ${studentName} 학생이 추가되었으며 영구 저장되었습니다!`);
             } catch (error) {
-                showAlert("저장 중 오류가 발생했습니다.");
+                showAlert("저장 중 오류가 발생했습니다: " + error.message);
             }
         };
 
         window.deleteStudent = async function(className, studentName) {
-            currentClassData[className] = currentClassData[className].filter(s => s !== studentName);
+            const updatedData = normalizeRosterData(currentClassData);
+            updatedData[className] = (updatedData[className] || []).filter(s => s !== studentName);
+            currentClassData = updatedData;
+            saveRosterToLocalCache(updatedData);
+            refreshAllUI();
+
             const classDocRef = doc(db, "settings", "classData");
             try {
-                await setDoc(classDocRef, currentClassData);
-                showAlert(`[${className}] ${studentName} 학생이 삭제되었습니다.`);
+                await setDoc(classDocRef, {
+                    ...updatedData,
+                    _rosterVersion: 2,
+                    _updatedAt: new Date().toISOString()
+                });
+                showAlert(`[${className}] ${studentName} 학생이 삭제되었으며 영구 반영되었습니다.`);
             } catch (error) {
-                showAlert("삭제 중 오류가 발생했습니다.");
+                showAlert("삭제 중 오류가 발생했습니다: " + error.message);
             }
         };
 
@@ -1638,7 +1781,8 @@
         window.copyPrevSelfHomeworkItem = async function(className, studentName, currentSatKey, subKey) {
             const textEl = document.getElementById(`text_${subKey}`);
             if (textEl && textEl.value.trim() !== "") {
-                if (!confirm("현재 입력창에 내용이 있습니다. 지난주 내용으로 덮어쓰시겠습니까?")) {
+                const confirmed = await showConfirm("현재 입력창에 내용이 있습니다. 지난주 내용으로 덮어쓰시겠습니까?");
+                if (!confirmed) {
                     return;
                 }
             }
