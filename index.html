@@ -73,23 +73,27 @@
 
                 <div class="bg-white dark:bg-slate-800 p-4 rounded-xl border dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-300">📅 조회 주차 선택:</span>
-                    <select id="studentWeekSelect" onchange="onStudentWeekChange()" class="flex-1 p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-xs sm:text-sm font-semibold"></select>
+                    <div class="flex flex-1 flex-col sm:flex-row gap-2">
+                        <select id="studentWeekSelect" onchange="onStudentWeekChange()" class="flex-1 p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-xs sm:text-sm font-semibold"></select>
+                        <button type="button" onclick="loadLastWeekStudentData()" class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold whitespace-nowrap">↺ 지난주 내용 불러오기</button>
+                    </div>
                 </div>
 
+                <!-- 학생 탭 (수업 진도표 / 주간 숙제 체크리스트) -->
                 <div class="bg-white dark:bg-slate-800 rounded-2xl border dark:border-slate-700 overflow-hidden">
-                    <div id="studentTabHeader" class="flex border-b dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50">
-                        <button onclick="switchStudentTab('lesson')" id="tabBtnLesson" class="flex-1 py-3 font-bold text-xs sm:text-sm text-indigo-600 border-b-2 border-indigo-600">📚 수업 진도표</button>
-                        <button onclick="switchStudentTab('homework')" id="tabBtnHomework" class="flex-1 py-3 font-bold text-xs sm:text-sm text-slate-400">✏ 주간 숙제 체크리스트</button>
+                    <div class="flex border-b dark:border-slate-700">
+                        <button id="tabBtnLesson" type="button" onclick="switchStudentTab('lesson')" class="flex-1 py-3 font-bold text-xs sm:text-sm text-slate-400">📚 수업 진도표</button>
+                        <button id="tabBtnHomework" type="button" onclick="switchStudentTab('homework')" class="flex-1 py-3 font-bold text-xs sm:text-sm text-indigo-600 border-b-2 border-indigo-600">✏ 주간 숙제 체크리스트</button>
                     </div>
 
-                    <div id="studentLessonTabContent" class="p-4 sm:p-5 space-y-3 hidden">
+                    <div id="studentLessonTabContent" class="hidden p-4 space-y-3">
                         <div id="studentLessonContentArea" class="space-y-3"></div>
                     </div>
 
-                    <div id="studentHomeworkTabContent" class="p-4 sm:p-5 space-y-4">
-                        <div class="flex justify-between items-center gap-2 flex-wrap">
-                            <span id="homeworkSectionLabel" class="text-xs font-bold text-slate-500">📖 영역별 숙제 직접 작성 및 완료 체크</span>
-                            <span id="currentDateStr" class="text-xs font-bold text-indigo-600 dark:text-indigo-400"></span>
+                    <div id="studentHomeworkTabContent" class="p-4 space-y-3">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <span id="homeworkSectionLabel" class="text-xs sm:text-sm font-bold text-slate-200">📖 주간 숙제 체크리스트</span>
+                            <span id="currentDateStr" class="text-xs font-bold text-indigo-400"></span>
                         </div>
                         <p id="docDebugInfo" class="text-[11px] text-slate-400"></p>
                         <div id="homeworkCardsList" class="space-y-3"></div>
@@ -115,35 +119,57 @@
                 <div class="space-y-4 pt-2 border-t dark:border-slate-700">
                     <div class="flex flex-wrap justify-between items-center gap-2">
                         <h3 class="font-bold text-sm">📝 초등부 수업 진도표 & 주간 숙제 출제</h3>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="loadLastWeekElemData()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold">↺ 지난주 자료 불러오기</button>
-                            <span id="teacherWeekBadge" class="text-xs font-bold text-indigo-400"></span>
+                        <span id="teacherWeekBadge" class="text-xs font-bold text-indigo-400"></span>
+                    </div>
+
+                    <!-- 진도표 / 주간 숙제 나란히 탭 전환 -->
+                    <div class="flex border-b dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 rounded-t-xl overflow-hidden">
+                        <button id="teacherSubTabBtn_lesson" type="button" onclick="switchTeacherSubTab('lesson')" class="flex-1 py-2.5 text-xs sm:text-sm font-bold text-indigo-400 border-b-2 border-indigo-500">
+                            📚 수업 진도표 (화/목/토)
+                        </button>
+                        <button id="teacherSubTabBtn_assign" type="button" onclick="switchTeacherSubTab('assign')" class="flex-1 py-2.5 text-xs sm:text-sm font-bold text-slate-400">
+                            ✏ 주간 숙제 출제 (토~금)
+                        </button>
+                    </div>
+
+                    <!-- 탭 1: 수업 진도표 (화/목/토 각 2줄: 수업내용 + 페이지) -->
+                    <div id="teacherSubPanel_lesson" class="p-4 rounded-b-xl border border-t-0 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-3">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <label class="block text-xs font-bold text-indigo-400">📚 수업 진도표 (lessons/{학년}_{주차})</label>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="loadLastWeekLessonOnly()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold">↺ 지난주 진도표 불러오기</button>
+                                <button type="button" onclick="saveTeacherLesson()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">진도표 저장</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 gap-3">
+                            <div class="p-3 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-800 space-y-2">
+                                <label class="block text-xs font-bold text-indigo-300">화요일 수업</label>
+                                <textarea id="teacherLessonTue" rows="2" placeholder="화요일 수업 내용 입력" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs"></textarea>
+                                <input id="teacherLessonTuePage" type="text" placeholder="페이지 (예: p.12 ~ 15)" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs">
+                            </div>
+                            <div class="p-3 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-800 space-y-2">
+                                <label class="block text-xs font-bold text-indigo-300">목요일 수업</label>
+                                <textarea id="teacherLessonThu" rows="2" placeholder="목요일 수업 내용 입력" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs"></textarea>
+                                <input id="teacherLessonThuPage" type="text" placeholder="페이지 (예: p.16 ~ 19)" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs">
+                            </div>
+                            <div class="p-3 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-800 space-y-2">
+                                <label class="block text-xs font-bold text-indigo-300">토요일 수업</label>
+                                <textarea id="teacherLessonSat" rows="2" placeholder="토요일 수업 내용 입력" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs"></textarea>
+                                <input id="teacherLessonSatPage" type="text" placeholder="페이지 (예: p.20 ~ 23)" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs">
+                            </div>
                         </div>
                     </div>
 
-                    <div class="p-4 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-2">
-                        <label class="block text-xs font-bold text-indigo-400">📚 수업 진도표 (화 / 목 / 토 · lessons/{학년}_{주차})</label>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div class="space-y-1">
-                                <label class="block text-xs font-bold text-slate-300">화요일 수업</label>
-                                <textarea id="teacherLessonTue" rows="4" placeholder="화요일 수업 진도 내용" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-800 text-xs"></textarea>
-                            </div>
-                            <div class="space-y-1">
-                                <label class="block text-xs font-bold text-slate-300">목요일 수업</label>
-                                <textarea id="teacherLessonThu" rows="4" placeholder="목요일 수업 진도 내용" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-800 text-xs"></textarea>
-                            </div>
-                            <div class="space-y-1">
-                                <label class="block text-xs font-bold text-slate-300">토요일 수업</label>
-                                <textarea id="teacherLessonSat" rows="4" placeholder="토요일 수업 진도 내용" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-800 text-xs"></textarea>
+                    <!-- 탭 2: 주간 숙제 출제 -->
+                    <div id="teacherSubPanel_assign" class="hidden p-4 rounded-b-xl border border-t-0 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-3">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <label class="block text-xs font-bold text-emerald-400">✏ 요일별 숙제 배정 (assignments/{학년}_{주차})</label>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="loadLastWeekAssignOnly()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold">↺ 지난주 숙제 불러오기</button>
+                                <button type="button" onclick="saveTeacherAssignments()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">요일별 숙제 저장</button>
                             </div>
                         </div>
-                        <button onclick="saveTeacherLesson()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">화/목/토 진도표 저장</button>
-                    </div>
-
-                    <div class="p-4 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-3">
-                        <label class="block text-xs font-bold text-emerald-400">✏ 요일별 숙제 배정 (assignments/{학년}_{주차})</label>
                         <div id="teacherAssignmentDays" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-                        <button onclick="saveTeacherAssignments()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">요일별 숙제 저장</button>
                     </div>
                 </div>
 
@@ -250,6 +276,15 @@
                 }
             });
             if (tab === 'overview') window.startTeacherOverviewListener?.();
+        };
+        window.switchTeacherSubTab = (sub) => {
+            const isLesson = sub === 'lesson';
+            document.getElementById('teacherSubPanel_lesson')?.classList.toggle('hidden', !isLesson);
+            document.getElementById('teacherSubPanel_assign')?.classList.toggle('hidden', isLesson);
+            const lBtn = document.getElementById('teacherSubTabBtn_lesson');
+            const aBtn = document.getElementById('teacherSubTabBtn_assign');
+            if (lBtn) lBtn.className = `flex-1 py-2.5 text-xs sm:text-sm font-bold ${isLesson ? 'text-indigo-400 border-b-2 border-indigo-500' : 'text-slate-400'}`;
+            if (aBtn) aBtn.className = `flex-1 py-2.5 text-xs sm:text-sm font-bold ${!isLesson ? 'text-emerald-400 border-b-2 border-emerald-500' : 'text-slate-400'}`;
         };
         window.goHome = () => { window.switchMode('student'); window.resetStudentCheckIn?.(); };
     </script>
@@ -384,6 +419,9 @@
             document.getElementById('displayStudentInfo').textContent = grade;
             document.getElementById('displayStudentName').textContent = `${name} 학생`;
             initStudentWeekSelect();
+            const showLessonTab = !isSecondary(grade);
+            document.getElementById('tabBtnLesson').classList.toggle('hidden', !showLessonTab);
+            document.getElementById('studentLessonTabContent').classList.add('hidden');
             window.switchStudentTab('homework');
             window.onStudentWeekChange();
         };
@@ -398,7 +436,8 @@
         };
 
         window.switchStudentTab = (tab) => {
-            const isLesson = tab === 'lesson';
+            const targetTab = (tab === 'lesson' && isSecondary(activeStudentGrade)) ? 'homework' : tab;
+            const isLesson = targetTab === 'lesson';
             document.getElementById('studentLessonTabContent').classList.toggle('hidden', !isLesson);
             document.getElementById('studentHomeworkTabContent').classList.toggle('hidden', isLesson);
             document.getElementById('tabBtnLesson').className = `flex-1 py-3 font-bold text-xs sm:text-sm ${isLesson ? 'text-indigo-600 border-b-2 border-indigo-600' : 'text-slate-400'}`;
@@ -433,7 +472,7 @@
         }
 
         function parseLessonDoc(data) {
-            if (!data || typeof data !== 'object') return { Tue: '', Thu: '', Sat: '', text: '' };
+            if (!data || typeof data !== 'object') return { Tue: '', TuePage: '', Thu: '', ThuPage: '', Sat: '', SatPage: '', text: '' };
             const pick = (keys) => {
                 for (const k of keys) {
                     const v = data[k];
@@ -443,24 +482,38 @@
             };
             return {
                 Tue: pick(['Tue', 'tue', '화', '화요일']),
+                TuePage: pick(['TuePage', 'tuePage', '화페이지', '화_page']),
                 Thu: pick(['Thu', 'thu', '목', '목요일']),
+                ThuPage: pick(['ThuPage', 'thuPage', '목페이지', '목_page']),
                 Sat: pick(['Sat', 'sat', '토', '토요일']),
+                SatPage: pick(['SatPage', 'satPage', '토페이지', '토_page']),
                 text: pick(['text', 'content'])
             };
         }
 
+        function fillTeacherLessonInputs(parsed) {
+            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+            setVal('teacherLessonTue', parsed.Tue || (!parsed.Tue && !parsed.Thu && !parsed.Sat ? parsed.text : ''));
+            setVal('teacherLessonTuePage', parsed.TuePage);
+            setVal('teacherLessonThu', parsed.Thu);
+            setVal('teacherLessonThuPage', parsed.ThuPage);
+            setVal('teacherLessonSat', parsed.Sat);
+            setVal('teacherLessonSatPage', parsed.SatPage);
+        }
+
         function renderLessonTab() {
             const lessonDays = [
-                { key: 'Tue', label: '화요일 수업' },
-                { key: 'Thu', label: '목요일 수업' },
-                { key: 'Sat', label: '토요일 수업' }
+                { key: 'Tue', pageKey: 'TuePage', label: '화요일 수업' },
+                { key: 'Thu', pageKey: 'ThuPage', label: '목요일 수업' },
+                { key: 'Sat', pageKey: 'SatPage', label: '토요일 수업' }
             ];
-            const hasSplit = lessonDays.some(d => Boolean(activeLessonData?.[d.key]));
+            const hasSplit = lessonDays.some(d => Boolean(activeLessonData?.[d.key] || activeLessonData?.[d.pageKey]));
             if (hasSplit) {
                 document.getElementById('studentLessonContentArea').innerHTML = lessonDays.map(d => `
                     <div class="p-4 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-1.5">
                         <h4 class="text-xs font-bold text-indigo-400">📚 ${activeStudentGrade} ${d.label}</h4>
                         <p class="text-sm whitespace-pre-wrap text-slate-700 dark:text-slate-200">${activeLessonData[d.key] || '등록된 수업 내용이 없습니다.'}</p>
+                        ${activeLessonData[d.pageKey] ? `<p class="text-xs font-bold text-indigo-300 pt-1">📄 페이지: ${activeLessonData[d.pageKey]}</p>` : ''}
                     </div>
                 `).join('');
                 return;
@@ -630,23 +683,26 @@
                     getDoc(doc(db, 'lessons', `${cls}_${satKey}`)),
                     getDoc(doc(db, 'assignments', `${cls}_${satKey}`))
                 ]);
+
                 if (lSnap.exists()) {
-                    const parsed = parseLessonDoc(lSnap.data());
-                    document.getElementById('teacherLessonTue').value = parsed.Tue || '';
-                    document.getElementById('teacherLessonThu').value = parsed.Thu || '';
-                    document.getElementById('teacherLessonSat').value = parsed.Sat || '';
-                    if (!parsed.Tue && !parsed.Thu && !parsed.Sat && parsed.text) {
-                        document.getElementById('teacherLessonTue').value = parsed.text;
-                    }
+                    fillTeacherLessonInputs(parseLessonDoc(lSnap.data()));
+                } else {
+                    fillTeacherLessonInputs({ Tue: '', TuePage: '', Thu: '', ThuPage: '', Sat: '', SatPage: '', text: '' });
                 }
+
                 if (aSnap.exists()) {
                     const aData = aSnap.data();
                     dayKeys.forEach(k => {
                         const v = aData[k];
                         const target = document.getElementById(`assign_${k}`);
-                        if (target && v !== undefined) {
+                        if (target) {
                             target.value = Array.isArray(v) ? v.join('\n') : (v || '');
                         }
+                    });
+                } else {
+                    dayKeys.forEach(k => {
+                        const target = document.getElementById(`assign_${k}`);
+                        if (target) target.value = '';
                     });
                 }
             } catch (e) {
@@ -659,34 +715,21 @@
         window.saveTeacherLesson = async () => {
             const cls = document.getElementById('manageClassSelect').value || '초6';
             const satKey = getWeekSatKey(document.getElementById('manageDateInput').value || todayStr);
-            const Tue = document.getElementById('teacherLessonTue').value;
-            const Thu = document.getElementById('teacherLessonThu').value;
-            const Sat = document.getElementById('teacherLessonSat').value;
-            await ensureAuth();
-            await setDoc(doc(db, 'lessons', `${cls}_${satKey}`), {
-                Tue,
-                Thu,
-                Sat,
+            const payload = {
+                Tue: document.getElementById('teacherLessonTue')?.value || '',
+                TuePage: document.getElementById('teacherLessonTuePage')?.value || '',
+                Thu: document.getElementById('teacherLessonThu')?.value || '',
+                ThuPage: document.getElementById('teacherLessonThuPage')?.value || '',
+                Sat: document.getElementById('teacherLessonSat')?.value || '',
+                SatPage: document.getElementById('teacherLessonSatPage')?.value || '',
                 updatedAt: new Date().toISOString()
-            }, { merge: true });
+            };
+            await ensureAuth();
+            await setDoc(doc(db, 'lessons', `${cls}_${satKey}`), payload, { merge: true });
             alert(`${cls} (${satKey}) 화/목/토 수업 진도표가 저장되었습니다.`);
         };
 
-        window.saveTeacherAssignments = async () => {
-            const cls = document.getElementById('manageClassSelect').value || '초5';
-            const satKey = getWeekSatKey(document.getElementById('manageDateInput').value || todayStr);
-            const payload = { updatedAt: new Date().toISOString() };
-            dayKeys.forEach(k => {
-                const lines = (document.getElementById(`assign_${k}`)?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
-                payload[k] = lines;
-            });
-            await ensureAuth();
-            await setDoc(doc(db, 'assignments', `${cls}_${satKey}`), payload, { merge: true });
-            activeElemAssignmentsByGrade[cls] = payload;
-            alert(`${cls} (${satKey}) 요일별 숙제가 저장되었습니다.`);
-        };
-
-        window.loadLastWeekElemData = async () => {
+        window.loadLastWeekLessonOnly = async () => {
             const cls = document.getElementById('manageClassSelect').value || '초6';
             const curDateStr = document.getElementById('manageDateInput').value || todayStr;
             const curSat = new Date(`${getWeekSatKey(curDateStr)}T12:00:00Z`);
@@ -695,40 +738,101 @@
 
             await ensureAuth();
             try {
-                const [lSnap, aSnap] = await Promise.all([
-                    getDoc(doc(db, 'lessons', `${cls}_${prevSatKey}`)),
-                    getDoc(doc(db, 'assignments', `${cls}_${prevSatKey}`))
-                ]);
-                let loaded = false;
-                if (lSnap.exists()) {
-                    const parsed = parseLessonDoc(lSnap.data());
-                    document.getElementById('teacherLessonTue').value = parsed.Tue || '';
-                    document.getElementById('teacherLessonThu').value = parsed.Thu || '';
-                    document.getElementById('teacherLessonSat').value = parsed.Sat || '';
-                    if (!parsed.Tue && !parsed.Thu && !parsed.Sat && parsed.text) {
-                        document.getElementById('teacherLessonTue').value = parsed.text;
-                    }
-                    loaded = true;
+                const lSnap = await getDoc(doc(db, 'lessons', `${cls}_${prevSatKey}`));
+                if (!lSnap.exists()) {
+                    alert(`${cls} 지난주(${prevSatKey})에 저장된 수업 진도표가 없습니다.`);
+                    return;
                 }
-                if (aSnap.exists()) {
-                    const aData = aSnap.data();
-                    dayKeys.forEach(k => {
-                        const v = aData[k];
-                        const target = document.getElementById(`assign_${k}`);
-                        if (target && v !== undefined) {
-                            target.value = Array.isArray(v) ? v.join('\n') : (v || '');
-                        }
-                    });
-                    loaded = true;
-                }
-                if (loaded) {
-                    alert(`${cls} 지난주(${prevSatKey}) 자료를 불러왔습니다. 내용 확인 후 [진도표 저장] / [요일별 숙제 저장]을 눌러주세요.`);
-                } else {
-                    alert(`${cls} 지난주(${prevSatKey})에 저장된 자료가 없습니다.`);
-                }
+                fillTeacherLessonInputs(parseLessonDoc(lSnap.data()));
+                alert(`${cls} 지난주(${prevSatKey}) 수업 진도표를 불러왔습니다. 확인 후 [진도표 저장]을 눌러주세요.`);
             } catch (e) {
-                console.warn('지난주 자료 불러오기 실패:', e);
-                alert('지난주 자료를 불러오는 중 오류가 발생했습니다.');
+                console.warn('지난주 진도표 불러오기 실패:', e);
+                alert('지난주 진도표를 불러오는 중 오류가 발생했습니다.');
+            }
+        };
+
+        window.loadLastWeekAssignOnly = async () => {
+            const cls = document.getElementById('manageClassSelect').value || '초6';
+            const curDateStr = document.getElementById('manageDateInput').value || todayStr;
+            const curSat = new Date(`${getWeekSatKey(curDateStr)}T12:00:00Z`);
+            curSat.setUTCDate(curSat.getUTCDate() - 7);
+            const prevSatKey = curSat.toISOString().slice(0, 10);
+
+            await ensureAuth();
+            try {
+                const aSnap = await getDoc(doc(db, 'assignments', `${cls}_${prevSatKey}`));
+                if (!aSnap.exists()) {
+                    alert(`${cls} 지난주(${prevSatKey})에 저장된 요일별 숙제가 없습니다.`);
+                    return;
+                }
+                const aData = aSnap.data();
+                dayKeys.forEach(k => {
+                    const v = aData[k];
+                    const target = document.getElementById(`assign_${k}`);
+                    if (target && v !== undefined) {
+                        target.value = Array.isArray(v) ? v.join('\n') : (v || '');
+                    }
+                });
+                alert(`${cls} 지난주(${prevSatKey}) 요일별 숙제를 불러왔습니다. 확인 후 [요일별 숙제 저장]을 눌러주세요.`);
+            } catch (e) {
+                console.warn('지난주 숙제 불러오기 실패:', e);
+                alert('지난주 숙제를 불러오는 중 오류가 발생했습니다.');
+            }
+        };
+
+        window.loadLastWeekStudentData = async () => {
+            const grade = activeStudentGrade || document.getElementById('gradeSelect').value;
+            const name = activeStudentName || document.getElementById('studentNameInput').value.trim();
+            const weekSel = document.getElementById('studentWeekSelect');
+            const curSatKey = weekSel.value || getWeekSatKey(todayStr);
+
+            if (!grade || !name) {
+                alert('먼저 학년과 이름을 선택해주세요.');
+                return;
+            }
+
+            const curSat = new Date(`${curSatKey}T12:00:00Z`);
+            curSat.setUTCDate(curSat.getUTCDate() - 7);
+            const prevSatKey = curSat.toISOString().slice(0, 10);
+
+            await ensureAuth();
+            try {
+                if (!isSecondary(grade)) {
+                    // 초등부: 조회 주차를 지난주로 전환하여 진도표(화/목/토) 및 주간 체크리스트 조회
+                    if ([...weekSel.options].some(o => o.value === prevSatKey)) {
+                        weekSel.value = prevSatKey;
+                    } else {
+                        const opt = document.createElement('option');
+                        opt.value = prevSatKey;
+                        opt.textContent = formatWeekRangeLabel(prevSatKey, -1);
+                        weekSel.prepend(opt);
+                        weekSel.value = prevSatKey;
+                    }
+                    await window.onStudentWeekChange();
+                    alert(`${grade} 지난주(${prevSatKey}) 수업 진도표와 숙제 체크리스트를 불러왔습니다.`);
+                    return;
+                }
+
+                // 중·고등부: 지난주 selfHomework의 내용(text)만 이번 주로 복사 (완료 여부는 미완료로 초기화)
+                const prevSnap = await getDoc(doc(db, 'selfHomework', `${grade}_${name}_${prevSatKey}`));
+                if (!prevSnap.exists()) {
+                    alert(`${grade} ${name} 학생의 지난주(${prevSatKey}) 숙제 기록이 없습니다.`);
+                    return;
+                }
+                const prevData = prevSnap.data();
+                const subs = ['Reading', 'Listening', 'Grammar', 'Voca', 'Etc'];
+                const merged = {};
+                subs.forEach(sub => {
+                    const prevText = typeof prevData[sub] === 'object' ? (prevData[sub]?.text || '') : (prevData[sub] || '');
+                    merged[sub] = { text: prevText, done: false };
+                });
+                await setDoc(doc(db, 'selfHomework', `${grade}_${name}_${curSatKey}`), merged, { merge: true });
+                activeStudentSelfData = merged;
+                renderSelfCards(grade, name, curSatKey, merged);
+                alert(`${grade} ${name} 학생의 지난주(${prevSatKey}) 숙제 내용을 이번 주로 불러왔습니다.`);
+            } catch (e) {
+                console.warn('학생 지난주 내용 불러오기 실패:', e);
+                alert('지난주 내용을 불러오는 중 오류가 발생했습니다.');
             }
         };
 
