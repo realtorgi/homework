@@ -488,18 +488,20 @@
                         return { text: v, page: pickStr(data, pageKeys) };
                     }
                     if (v && typeof v === 'object' && !Array.isArray(v)) {
-                        return {
-                            text: pickStr(v, ['content', 'text', 'lesson', 'body', 'desc', 'title', '수업내용', '내용']),
-                            page: pickStr(v, ['page', 'pages', 'pg', '페이지', '쪽']) || pickStr(data, pageKeys)
-                        };
+                        const titleStr = pickStr(v, ['title', '제목']);
+                        const descStr = pickStr(v, ['desc', 'content', 'text', 'lesson', 'body', '수업내용', '내용']);
+                        const combinedText = [titleStr, descStr].filter(Boolean).join('\n');
+                        const bookOrPage = pickStr(v, ['book', 'page', 'pages', 'pg', '교재', '페이지', '쪽']) || pickStr(data, pageKeys);
+                        return { text: combinedText, page: bookOrPage };
                     }
                 }
                 return { text: '', page: pickStr(data, pageKeys) };
             };
 
-            const tue = pickDay(['Tue', 'tue', 'tuesday', 'Tuesday', '화', '화요일', 'TueContent', 'tueContent', 'tue_content', 'lessonTue'], ['TuePage', 'tuePage', 'tue_page', 'tuesdayPage', '화페이지', '화_page']);
-            const thu = pickDay(['Thu', 'thu', 'thursday', 'Thursday', '목', '목요일', 'ThuContent', 'thuContent', 'thu_content', 'lessonThu'], ['ThuPage', 'thuPage', 'thu_page', 'thursdayPage', '목페이지', '목_page']);
-            const sat = pickDay(['Sat', 'sat', 'saturday', 'Saturday', '토', '토요일', 'SatContent', 'satContent', 'sat_content', 'lessonSat'], ['SatPage', 'satPage', 'sat_page', 'saturdayPage', '토페이지', '토_page']);
+            // 기존 Firestore 문서의 lesson1 / lesson2 / lesson3 구조 최우선 매핑
+            const tue = pickDay(['lesson1', 'Tue', 'tue', 'tuesday', 'Tuesday', '화', '화요일', 'TueContent', 'tueContent', 'tue_content', 'lessonTue'], ['TuePage', 'tuePage', 'tue_page', 'tuesdayPage', '화페이지', '화_page']);
+            const thu = pickDay(['lesson2', 'Thu', 'thu', 'thursday', 'Thursday', '목', '목요일', 'ThuContent', 'thuContent', 'thu_content', 'lessonThu'], ['ThuPage', 'thuPage', 'thu_page', 'thursdayPage', '목페이지', '목_page']);
+            const sat = pickDay(['lesson3', 'Sat', 'sat', 'saturday', 'Saturday', '토', '토요일', 'SatContent', 'satContent', 'sat_content', 'lessonSat'], ['SatPage', 'satPage', 'sat_page', 'saturdayPage', '토페이지', '토_page']);
             const fallbackText = pickStr(data, ['text', 'content', 'body', 'note', 'summary', '진도', '수업내용']);
 
             if (!tue.text && !thu.text && !sat.text && !tue.page && !thu.page && !sat.page && !fallbackText) {
@@ -740,13 +742,29 @@
         window.saveTeacherLesson = async () => {
             const cls = document.getElementById('manageClassSelect').value || '초6';
             const satKey = getWeekSatKey(document.getElementById('manageDateInput').value || todayStr);
+            const splitTitleDesc = (raw) => {
+                const lines = String(raw || '').split('\n');
+                const title = (lines[0] || '').trim();
+                const desc = lines.slice(1).join('\n').trim();
+                return desc ? { title, desc } : { title: '', desc: title };
+            };
+            const l1 = splitTitleDesc(document.getElementById('teacherLessonTue')?.value);
+            const l2 = splitTitleDesc(document.getElementById('teacherLessonThu')?.value);
+            const l3 = splitTitleDesc(document.getElementById('teacherLessonSat')?.value);
+            const b1 = document.getElementById('teacherLessonTuePage')?.value || '';
+            const b2 = document.getElementById('teacherLessonThuPage')?.value || '';
+            const b3 = document.getElementById('teacherLessonSatPage')?.value || '';
+
             const payload = {
+                lesson1: { title: l1.title, desc: l1.desc, book: b1 },
+                lesson2: { title: l2.title, desc: l2.desc, book: b2 },
+                lesson3: { title: l3.title, desc: l3.desc, book: b3 },
                 Tue: document.getElementById('teacherLessonTue')?.value || '',
-                TuePage: document.getElementById('teacherLessonTuePage')?.value || '',
+                TuePage: b1,
                 Thu: document.getElementById('teacherLessonThu')?.value || '',
-                ThuPage: document.getElementById('teacherLessonThuPage')?.value || '',
+                ThuPage: b2,
                 Sat: document.getElementById('teacherLessonSat')?.value || '',
-                SatPage: document.getElementById('teacherLessonSatPage')?.value || '',
+                SatPage: b3,
                 updatedAt: new Date().toISOString()
             };
             await ensureAuth();
