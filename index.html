@@ -498,15 +498,11 @@
                 return { text: '', page: pickStr(data, pageKeys) };
             };
 
-            // 기존 Firestore 문서의 lesson1 / lesson2 / lesson3 구조 최우선 매핑
             const tue = pickDay(['lesson1', 'Tue', 'tue', 'tuesday', 'Tuesday', '화', '화요일', 'TueContent', 'tueContent', 'tue_content', 'lessonTue'], ['TuePage', 'tuePage', 'tue_page', 'tuesdayPage', '화페이지', '화_page']);
             const thu = pickDay(['lesson2', 'Thu', 'thu', 'thursday', 'Thursday', '목', '목요일', 'ThuContent', 'thuContent', 'thu_content', 'lessonThu'], ['ThuPage', 'thuPage', 'thu_page', 'thursdayPage', '목페이지', '목_page']);
             const sat = pickDay(['lesson3', 'Sat', 'sat', 'saturday', 'Saturday', '토', '토요일', 'SatContent', 'satContent', 'sat_content', 'lessonSat'], ['SatPage', 'satPage', 'sat_page', 'saturdayPage', '토페이지', '토_page']);
             const fallbackText = pickStr(data, ['text', 'content', 'body', 'note', 'summary', '진도', '수업내용']);
 
-            if (!tue.text && !thu.text && !sat.text && !tue.page && !thu.page && !sat.page && !fallbackText) {
-                console.log('[lessons] 매칭되지 않은 원본 문서:', data);
-            }
             return {
                 Tue: tue.text,
                 TuePage: tue.page,
@@ -697,10 +693,11 @@
                 if (el) prevAssign[k] = el.value;
             });
 
+            // 요일별 숙제 입력 칸을 넉넉하게(rows="5", min-h-[120px]) 표시
             document.getElementById('teacherAssignmentDays').innerHTML = dayKeys.map(k => `
                 <div class="space-y-1">
                     <label class="block text-xs font-bold text-slate-300">${dayLabels[k]} 숙제 (줄바꿈으로 여러 항목)</label>
-                    <textarea id="assign_${k}" rows="2" placeholder="${dayLabels[k]} 숙제 입력" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-800 text-xs">${prevAssign[k] || ''}</textarea>
+                    <textarea id="assign_${k}" rows="5" placeholder="${dayLabels[k]} 숙제 입력" class="w-full min-h-[120px] p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-800 text-xs leading-relaxed">${prevAssign[k] || ''}</textarea>
                 </div>
             `).join('');
 
@@ -772,6 +769,22 @@
             alert(`${cls} (${satKey}) 화/목/토 수업 진도표가 저장되었습니다.`);
         };
 
+        // 누락되었던 요일별 숙제 저장 함수
+        window.saveTeacherAssignments = async () => {
+            const cls = document.getElementById('manageClassSelect').value || '초6';
+            const satKey = getWeekSatKey(document.getElementById('manageDateInput').value || todayStr);
+            const payload = { updatedAt: new Date().toISOString() };
+
+            dayKeys.forEach(k => {
+                const raw = document.getElementById(`assign_${k}`)?.value || '';
+                payload[k] = raw.split('\n').map(line => line.trim()).filter(Boolean);
+            });
+
+            await ensureAuth();
+            await setDoc(doc(db, 'assignments', `${cls}_${satKey}`), payload, { merge: true });
+            alert(`${cls} (${satKey}) 요일별 숙제가 저장되었습니다.`);
+        };
+
         window.loadLastWeekLessonOnly = async () => {
             const cls = document.getElementById('manageClassSelect').value || '초6';
             const curDateStr = document.getElementById('manageDateInput').value || todayStr;
@@ -841,7 +854,6 @@
             await ensureAuth();
             try {
                 if (!isSecondary(grade)) {
-                    // 초등부: 조회 주차를 지난주로 전환하여 진도표(화/목/토) 및 주간 체크리스트 조회
                     if ([...weekSel.options].some(o => o.value === prevSatKey)) {
                         weekSel.value = prevSatKey;
                     } else {
@@ -856,7 +868,6 @@
                     return;
                 }
 
-                // 중·고등부: 지난주 selfHomework의 내용(text)만 이번 주로 복사 (완료 여부는 미완료로 초기화)
                 const prevSnap = await getDoc(doc(db, 'selfHomework', `${grade}_${name}_${prevSatKey}`));
                 if (!prevSnap.exists()) {
                     alert(`${grade} ${name} 학생의 지난주(${prevSatKey}) 숙제 기록이 없습니다.`);
