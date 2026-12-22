@@ -473,21 +473,46 @@
 
         function parseLessonDoc(data) {
             if (!data || typeof data !== 'object') return { Tue: '', TuePage: '', Thu: '', ThuPage: '', Sat: '', SatPage: '', text: '' };
-            const pick = (keys) => {
+            const pickStr = (obj, keys) => {
+                if (!obj || typeof obj !== 'object') return '';
                 for (const k of keys) {
-                    const v = data[k];
+                    const v = obj[k];
                     if (typeof v === 'string' && v.trim()) return v;
                 }
                 return '';
             };
+            const pickDay = (keys, pageKeys) => {
+                for (const k of keys) {
+                    const v = data[k];
+                    if (typeof v === 'string' && v.trim()) {
+                        return { text: v, page: pickStr(data, pageKeys) };
+                    }
+                    if (v && typeof v === 'object' && !Array.isArray(v)) {
+                        return {
+                            text: pickStr(v, ['content', 'text', 'lesson', 'body', 'desc', 'title', '수업내용', '내용']),
+                            page: pickStr(v, ['page', 'pages', 'pg', '페이지', '쪽']) || pickStr(data, pageKeys)
+                        };
+                    }
+                }
+                return { text: '', page: pickStr(data, pageKeys) };
+            };
+
+            const tue = pickDay(['Tue', 'tue', 'tuesday', 'Tuesday', '화', '화요일', 'TueContent', 'tueContent', 'tue_content', 'lessonTue'], ['TuePage', 'tuePage', 'tue_page', 'tuesdayPage', '화페이지', '화_page']);
+            const thu = pickDay(['Thu', 'thu', 'thursday', 'Thursday', '목', '목요일', 'ThuContent', 'thuContent', 'thu_content', 'lessonThu'], ['ThuPage', 'thuPage', 'thu_page', 'thursdayPage', '목페이지', '목_page']);
+            const sat = pickDay(['Sat', 'sat', 'saturday', 'Saturday', '토', '토요일', 'SatContent', 'satContent', 'sat_content', 'lessonSat'], ['SatPage', 'satPage', 'sat_page', 'saturdayPage', '토페이지', '토_page']);
+            const fallbackText = pickStr(data, ['text', 'content', 'body', 'note', 'summary', '진도', '수업내용']);
+
+            if (!tue.text && !thu.text && !sat.text && !tue.page && !thu.page && !sat.page && !fallbackText) {
+                console.log('[lessons] 매칭되지 않은 원본 문서:', data);
+            }
             return {
-                Tue: pick(['Tue', 'tue', '화', '화요일']),
-                TuePage: pick(['TuePage', 'tuePage', '화페이지', '화_page']),
-                Thu: pick(['Thu', 'thu', '목', '목요일']),
-                ThuPage: pick(['ThuPage', 'thuPage', '목페이지', '목_page']),
-                Sat: pick(['Sat', 'sat', '토', '토요일']),
-                SatPage: pick(['SatPage', 'satPage', '토페이지', '토_page']),
-                text: pick(['text', 'content'])
+                Tue: tue.text,
+                TuePage: tue.page,
+                Thu: thu.text,
+                ThuPage: thu.page,
+                Sat: sat.text,
+                SatPage: sat.page,
+                text: fallbackText
             };
         }
 
