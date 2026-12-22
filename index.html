@@ -54,7 +54,7 @@
                     <div>
                         <label class="block text-xs font-bold mb-1">본인 이름 입력</label>
                         <div class="flex gap-2">
-                            <input id="studentNameInput" list="rosterDatalist" placeholder="예: 나경, 유진" class="flex-1 p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
+                            <input id="studentNameInput" list="rosterDatalist" placeholder="예: John, Doyun, 나경" class="flex-1 p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
                             <datalist id="rosterDatalist"></datalist>
                             <button onclick="checkStudentHomework()" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm rounded-xl">확인</button>
                         </div>
@@ -88,7 +88,7 @@
 
                     <div id="studentHomeworkTabContent" class="p-4 sm:p-5 space-y-4">
                         <div class="flex justify-between items-center gap-2 flex-wrap">
-                            <span class="text-xs font-bold text-slate-500">📖 영역별 숙제 직접 작성 및 완료 체크</span>
+                            <span id="homeworkSectionLabel" class="text-xs font-bold text-slate-500">📖 영역별 숙제 직접 작성 및 완료 체크</span>
                             <span id="currentDateStr" class="text-xs font-bold text-indigo-600 dark:text-indigo-400"></span>
                         </div>
                         <p id="docDebugInfo" class="text-[11px] text-slate-400"></p>
@@ -100,15 +100,54 @@
 
         <!-- 선생님 뷰 -->
         <div id="teacherView" class="hidden space-y-5">
-            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border dark:border-slate-700 space-y-5">
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border dark:border-slate-700 space-y-6">
                 <div class="flex justify-between items-center border-b dark:border-slate-700 pb-3">
                     <h2 class="font-bold text-base sm:text-lg">🔒 선생님 관리자 모드</h2>
                     <button onclick="switchMode('student')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">나가기</button>
                 </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <select id="manageClassSelect" onchange="startTeacherOverviewListener()" class="p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm font-semibold"></select>
-                    <input id="manageDateInput" type="date" onchange="startTeacherOverviewListener()" class="p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm font-semibold">
+                    <select id="manageClassSelect" onchange="onTeacherContextChange()" class="p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm font-semibold"></select>
+                    <input id="manageDateInput" type="date" onchange="onTeacherContextChange()" class="p-3 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-sm font-semibold">
                 </div>
+
+                <!-- 초등부 수업 진도표 & 숙제 출제 -->
+                <div class="space-y-4 pt-2 border-t dark:border-slate-700">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <h3 class="font-bold text-sm">📝 초등부 수업 진도표 & 주간 숙제 출제</h3>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="loadLastWeekElemData()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs font-bold">↺ 지난주 자료 불러오기</button>
+                            <span id="teacherWeekBadge" class="text-xs font-bold text-indigo-400"></span>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-2">
+                        <label class="block text-xs font-bold text-indigo-400">📚 수업 진도표 (화 / 목 / 토 · lessons/{학년}_{주차})</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-300">화요일 수업</label>
+                                <textarea id="teacherLessonTue" rows="4" placeholder="화요일 수업 진도 내용" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-800 text-xs"></textarea>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-300">목요일 수업</label>
+                                <textarea id="teacherLessonThu" rows="4" placeholder="목요일 수업 진도 내용" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-800 text-xs"></textarea>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="block text-xs font-bold text-slate-300">토요일 수업</label>
+                                <textarea id="teacherLessonSat" rows="4" placeholder="토요일 수업 진도 내용" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-800 text-xs"></textarea>
+                            </div>
+                        </div>
+                        <button onclick="saveTeacherLesson()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">화/목/토 진도표 저장</button>
+                    </div>
+
+                    <div class="p-4 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-3">
+                        <label class="block text-xs font-bold text-emerald-400">✏ 요일별 숙제 배정 (assignments/{학년}_{주차})</label>
+                        <div id="teacherAssignmentDays" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                        <button onclick="saveTeacherAssignments()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">요일별 숙제 저장</button>
+                    </div>
+                </div>
+
+                <!-- 학년별 학생 명단 관리 -->
                 <div class="space-y-3 pt-2 border-t dark:border-slate-700">
                     <h3 class="font-bold text-sm">👥 학년별 학생 명단 관리</h3>
                     <div class="flex flex-col sm:flex-row gap-2">
@@ -118,6 +157,8 @@
                     </div>
                     <div id="studentManageList" class="space-y-2"></div>
                 </div>
+
+                <!-- 실시간 전체 학생 숙제 검사 현황 -->
                 <div class="space-y-3 pt-2 border-t dark:border-slate-700">
                     <h3 class="font-bold text-sm">📊 실시간 전체 학생 숙제 검사 현황</h3>
                     <div id="teacherOverviewList" class="space-y-3"></div>
@@ -141,6 +182,7 @@
     <script>
         const gradeOrder = ['초5', '초6', '중1', '중2', '중3', '고1', '고2', '고3'];
         const dayKeys = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+        const dayLabels = { Sat: '토요일', Sun: '일요일', Mon: '월요일', Tue: '화요일', Wed: '수요일', Thu: '목요일', Fri: '금요일' };
         const CACHE_KEY = 'sea_homework_roster_cache_v2';
 
         function toggleDarkMode() {
@@ -191,8 +233,23 @@
             if (isT) {
                 if (!document.getElementById('manageDateInput').value) document.getElementById('manageDateInput').value = getKstTodayStr();
                 window.refreshAllRosterUI?.();
-                window.startTeacherOverviewListener?.();
+                window.switchTeacherTab?.(window._activeTeacherTab || 'assign');
+                window.onTeacherContextChange?.();
             }
+        };
+        window._activeTeacherTab = 'assign';
+        window.switchTeacherTab = (tab) => {
+            window._activeTeacherTab = tab;
+            ['assign', 'roster', 'overview'].forEach(k => {
+                const panel = document.getElementById(`teacherPanel_${k}`);
+                const btn = document.getElementById(`teacherTabBtn_${k}`);
+                if (panel) panel.classList.toggle('hidden', k !== tab);
+                if (btn) {
+                    const active = k === tab;
+                    btn.className = `px-3.5 py-2 rounded-xl text-xs font-bold border ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600'}`;
+                }
+            });
+            if (tab === 'overview') window.startTeacherOverviewListener?.();
         };
         window.goHome = () => { window.switchMode('student'); window.resetStudentCheckIn?.(); };
     </script>
@@ -218,13 +275,23 @@
 
         let currentClassData = normalizeRoster(loadCache() || {});
         let activeStudentName = '';
+        let activeStudentGrade = '';
         let activeStudentSelfData = {};
+        let activeElemProgress = {};
+        let activeElemAssignments = {};
+        let activeElemAssignmentsByGrade = {};
+        let activeLessonData = { Tue: '', Thu: '', Sat: '', text: '' };
         let unsubStudent = null;
+        let unsubLesson = null;
+        let unsubAssignment = null;
         let unsubOverview = null;
 
         const authReady = signInAnonymously(auth).catch(() => null);
         async function ensureAuth() { try { await authReady; } catch (e) {} }
 
+        function isSecondary(grade) {
+            return grade.startsWith('중') || grade.startsWith('고');
+        }
         function getWeekSatKey(dateStr) {
             const d = new Date(`${dateStr}T12:00:00Z`);
             const offset = (d.getUTCDay() + 1) % 7;
@@ -251,7 +318,12 @@
             mSel.innerHTML = opts; aSel.innerHTML = opts;
             if (gradeOrder.includes(prevG)) gSel.value = prevG;
             if (gradeOrder.includes(prevM)) mSel.value = prevM;
+            else {
+                const firstWithStudents = gradeOrder.find(g => (currentClassData[g] || []).length > 0);
+                if (firstWithStudents) mSel.value = firstWithStudents;
+            }
             if (gradeOrder.includes(prevA)) aSel.value = prevA;
+            else if (mSel.value) aSel.value = mSel.value;
 
             const names = Array.from(new Set(gradeOrder.flatMap(g => currentClassData[g] || [])));
             document.getElementById('rosterDatalist').innerHTML = names.map(n => `<option value="${n}"></option>`).join('');
@@ -275,6 +347,9 @@
                         currentClassData = norm;
                         saveCache(norm);
                         refreshAllRosterUI();
+                        if (!document.getElementById('teacherView').classList.contains('hidden')) {
+                            window.onTeacherContextChange?.();
+                        }
                     }
                     badge.textContent = 'Firestore 연결됨';
                 } else {
@@ -303,26 +378,36 @@
             const name = document.getElementById('studentNameInput').value.trim();
             if (!grade) return alert('학년을 선택해주세요.');
             if (!name) return alert('이름을 입력해주세요.');
+            activeStudentGrade = grade;
             activeStudentName = name;
             document.getElementById('homeworkArea').classList.remove('hidden');
             document.getElementById('displayStudentInfo').textContent = grade;
             document.getElementById('displayStudentName').textContent = `${name} 학생`;
             initStudentWeekSelect();
-            onStudentWeekChange();
+            window.switchStudentTab('homework');
+            window.onStudentWeekChange();
         };
 
         window.resetStudentCheckIn = () => {
+            activeStudentName = '';
+            activeStudentGrade = '';
+            [unsubStudent, unsubLesson, unsubAssignment].forEach(u => { if (u) u(); });
+            unsubStudent = unsubLesson = unsubAssignment = null;
             document.getElementById('homeworkArea').classList.add('hidden');
-            if (unsubStudent) { unsubStudent(); unsubStudent = null; }
+            document.getElementById('studentNameInput').value = '';
         };
 
         window.switchStudentTab = (tab) => {
-            document.getElementById('studentLessonTabContent').classList.toggle('hidden', tab !== 'lesson');
-            document.getElementById('studentHomeworkTabContent').classList.toggle('hidden', tab !== 'homework');
+            const isLesson = tab === 'lesson';
+            document.getElementById('studentLessonTabContent').classList.toggle('hidden', !isLesson);
+            document.getElementById('studentHomeworkTabContent').classList.toggle('hidden', isLesson);
+            document.getElementById('tabBtnLesson').className = `flex-1 py-3 font-bold text-xs sm:text-sm ${isLesson ? 'text-indigo-600 border-b-2 border-indigo-600' : 'text-slate-400'}`;
+            document.getElementById('tabBtnHomework').className = `flex-1 py-3 font-bold text-xs sm:text-sm ${!isLesson ? 'text-indigo-600 border-b-2 border-indigo-600' : 'text-slate-400'}`;
         };
 
         function renderSelfCards(grade, name, satKey, data) {
-            activeStudentSelfData = (data && typeof data === 'object') ? data : {};
+            activeStudentSelfData = data || {};
+            document.getElementById('homeworkSectionLabel').textContent = '📖 영역별 숙제 직접 작성 및 완료 체크';
             const subs = [
                 { key: 'Reading', label: 'Reading' },
                 { key: 'Listening', label: 'Listening' },
@@ -333,42 +418,175 @@
             document.getElementById('homeworkCardsList').innerHTML = subs.map(s => {
                 const item = activeStudentSelfData?.[s.key] || { text: '', done: false };
                 const isDone = Boolean(item.done);
-                return `<div class="p-4 rounded-xl border ${isDone ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'} space-y-2.5">
-                    <div class="flex justify-between items-center">
-                        <span class="text-xs sm:text-sm font-bold text-indigo-500">${s.label}</span>
-                        <label class="flex items-center gap-1.5 text-xs font-bold cursor-pointer">
-                            <span class="${isDone ? 'text-emerald-500' : 'text-rose-500'}">${isDone ? '완료(O)' : '미완료(X)'}</span>
-                            <input type="checkbox" ${isDone ? 'checked' : ''} onchange="saveSelfField('${grade}','${name}','${satKey}','${s.key}',{done:this.checked})" class="w-4 h-4 accent-indigo-600">
+                return `<div class="p-4 rounded-xl border ${isDone ? 'bg-emerald-950/30 border-emerald-700/60' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'} space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-sm font-bold text-indigo-400">${s.label}</span>
+                        <label class="flex items-center gap-2 cursor-pointer text-xs font-bold ${isDone ? 'text-emerald-400' : 'text-rose-400'}">
+                            <span>${isDone ? '완료(O)' : '미완료(X)'}</span>
+                            <input type="checkbox" ${isDone ? 'checked' : ''} onchange="saveSelfField('${grade}','${name}','${satKey}','${s.key}',{done:this.checked})" class="w-4 h-4 accent-emerald-500">
                         </label>
                     </div>
-                    <textarea id="self_${s.key}" rows="2" placeholder="${s.label} 숙제 내용" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-700 text-xs sm:text-sm">${item.text || ''}</textarea>
-                    <button type="button" onclick="saveSelfField('${grade}','${name}','${satKey}','${s.key}',{text:document.getElementById('self_${s.key}').value},true)" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl">저장</button>
+                    <textarea id="self_${s.key}" rows="2" placeholder="${s.label} 숙제 내용" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs sm:text-sm">${item.text || ''}</textarea>
+                    <button onclick="saveSelfField('${grade}','${name}','${satKey}','${s.key}',{text:document.getElementById('self_${s.key}').value},true)" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">저장</button>
+                </div>`;
+            }).join('');
+        }
+
+        function parseLessonDoc(data) {
+            if (!data || typeof data !== 'object') return { Tue: '', Thu: '', Sat: '', text: '' };
+            const pick = (keys) => {
+                for (const k of keys) {
+                    const v = data[k];
+                    if (typeof v === 'string' && v.trim()) return v;
+                }
+                return '';
+            };
+            return {
+                Tue: pick(['Tue', 'tue', '화', '화요일']),
+                Thu: pick(['Thu', 'thu', '목', '목요일']),
+                Sat: pick(['Sat', 'sat', '토', '토요일']),
+                text: pick(['text', 'content'])
+            };
+        }
+
+        function renderLessonTab() {
+            const lessonDays = [
+                { key: 'Tue', label: '화요일 수업' },
+                { key: 'Thu', label: '목요일 수업' },
+                { key: 'Sat', label: '토요일 수업' }
+            ];
+            const hasSplit = lessonDays.some(d => Boolean(activeLessonData?.[d.key]));
+            if (hasSplit) {
+                document.getElementById('studentLessonContentArea').innerHTML = lessonDays.map(d => `
+                    <div class="p-4 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-1.5">
+                        <h4 class="text-xs font-bold text-indigo-400">📚 ${activeStudentGrade} ${d.label}</h4>
+                        <p class="text-sm whitespace-pre-wrap text-slate-700 dark:text-slate-200">${activeLessonData[d.key] || '등록된 수업 내용이 없습니다.'}</p>
+                    </div>
+                `).join('');
+                return;
+            }
+            document.getElementById('studentLessonContentArea').innerHTML = `
+                <div class="p-4 rounded-xl border dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-2">
+                    <h4 class="text-xs font-bold text-indigo-400">📚 ${activeStudentGrade} 수업 진도표</h4>
+                    <p class="text-sm whitespace-pre-wrap text-slate-700 dark:text-slate-200">${activeLessonData?.text || '등록된 수업 진도표가 없습니다.'}</p>
+                </div>
+            `;
+        }
+
+        function renderElemCards(grade, name, satKey) {
+            document.getElementById('homeworkSectionLabel').textContent = `📖 ${grade} 주간 숙제 체크리스트`;
+            document.getElementById('homeworkCardsList').innerHTML = dayKeys.map((dayKey) => {
+                const rawItems = activeElemAssignments?.[dayKey];
+                const dayItems = Array.isArray(rawItems) ? rawItems : (typeof rawItems === 'string' && rawItems.trim() ? rawItems.split('\n').map(s => s.trim()).filter(Boolean) : []);
+                const allDone = dayItems.length
+                    ? dayItems.every((_, idx) => Boolean(activeElemProgress?.[`${dayKey}_${idx}`] ?? activeElemProgress?.[dayKey]))
+                    : Boolean(activeElemProgress?.[dayKey]);
+
+                const rowsHtml = dayItems.length
+                    ? dayItems.map((txt, idx) => {
+                        const itemKey = `${dayKey}_${idx}`;
+                        const doneFlag = Boolean(activeElemProgress?.[itemKey] ?? activeElemProgress?.[dayKey]);
+                        return `<label class="flex items-start justify-between gap-3 px-3 py-2.5 rounded-lg border ${doneFlag ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-slate-900/50 border-slate-700/60'} cursor-pointer">
+                            <div class="flex items-start gap-2.5 min-w-0">
+                                <input type="checkbox" ${doneFlag ? 'checked' : ''} onchange="toggleElemItemDone('${grade}','${name}','${satKey}','${dayKey}',${idx},this.checked)" class="w-4 h-4 mt-0.5 accent-emerald-500 shrink-0">
+                                <span class="text-xs sm:text-sm font-medium ${doneFlag ? 'line-through text-slate-400' : 'text-slate-100'} break-words">${idx + 1}. ${txt}</span>
+                            </div>
+                            <span class="text-[11px] font-bold shrink-0 ${doneFlag ? 'text-emerald-400' : 'text-rose-400'}">${doneFlag ? '완료(O)' : '미완료(X)'}</span>
+                        </label>`;
+                    }).join('')
+                    : `<label class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border ${allDone ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-slate-900/50 border-slate-700/60'} cursor-pointer">
+                        <div class="flex items-center gap-2.5">
+                            <input type="checkbox" ${allDone ? 'checked' : ''} onchange="toggleElemDayDone('${grade}','${name}','${satKey}','${dayKey}',this.checked)" class="w-4 h-4 accent-emerald-500">
+                            <span class="text-xs text-slate-400">등록된 숙제 없음</span>
+                        </div>
+                        <span class="text-[11px] font-bold ${allDone ? 'text-emerald-400' : 'text-rose-400'}">${allDone ? '완료(O)' : '미완료(X)'}</span>
+                    </label>`;
+
+                const doneCnt = dayItems.length
+                    ? dayItems.filter((_, idx) => Boolean(activeElemProgress?.[`${dayKey}_${idx}`] ?? activeElemProgress?.[dayKey])).length
+                    : (allDone ? 1 : 0);
+                const totalCnt = dayItems.length || 1;
+
+                return `<div class="p-4 rounded-xl border ${allDone ? 'bg-emerald-950/30 border-emerald-700/60' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'} space-y-2.5">
+                    <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-700/50">
+                        <span class="text-sm font-bold text-indigo-400">${dayLabels[dayKey]} 숙제</span>
+                        <span class="text-xs font-bold ${allDone ? 'text-emerald-400' : 'text-slate-400'}">${doneCnt} / ${totalCnt}</span>
+                    </div>
+                    <div class="space-y-2">${rowsHtml}</div>
                 </div>`;
             }).join('');
         }
 
         window.onStudentWeekChange = async () => {
-            const grade = document.getElementById('gradeSelect').value;
+            const grade = activeStudentGrade || document.getElementById('gradeSelect').value;
             const satKey = document.getElementById('studentWeekSelect').value || getWeekSatKey(todayStr);
-            if (unsubStudent) { unsubStudent(); unsubStudent = null; }
+            [unsubStudent, unsubLesson, unsubAssignment].forEach(u => { if (u) u(); });
+            unsubStudent = unsubLesson = unsubAssignment = null;
             await ensureAuth();
 
-            const docId = `${grade}_${activeStudentName}_${satKey}`;
-            document.getElementById('docDebugInfo').textContent = `문서: selfHomework/${docId}`;
-            const ref = doc(db, 'selfHomework', docId);
-
-            // 1) 즉시 1회 읽기 (리스너 지연/차단 대비)
+            const secondary = isSecondary(grade);
+            const lessonRef = doc(db, 'lessons', `${grade}_${satKey}`);
             try {
-                const snap = await getDoc(ref);
-                renderSelfCards(grade, activeStudentName, satKey, snap.exists() ? snap.data() : {});
-            } catch (e) {
-                renderSelfCards(grade, activeStudentName, satKey, {});
-            }
-
-            // 2) 실시간 구독
-            unsubStudent = onSnapshot(ref, (snap) => {
-                if (snap.exists()) renderSelfCards(grade, activeStudentName, satKey, snap.data());
+                const lSnap = await getDoc(lessonRef);
+                activeLessonData = lSnap.exists() ? parseLessonDoc(lSnap.data()) : { Tue: '', Thu: '', Sat: '', text: '' };
+            } catch (e) { activeLessonData = { Tue: '', Thu: '', Sat: '', text: '' }; }
+            renderLessonTab();
+            unsubLesson = onSnapshot(lessonRef, (snap) => {
+                activeLessonData = snap.exists() ? parseLessonDoc(snap.data()) : { Tue: '', Thu: '', Sat: '', text: '' };
+                renderLessonTab();
             }, () => {});
+
+            if (secondary) {
+                const docId = `${grade}_${activeStudentName}_${satKey}`;
+                document.getElementById('docDebugInfo').textContent = `문서: selfHomework/${docId}`;
+                const ref = doc(db, 'selfHomework', docId);
+                try {
+                    const snap = await getDoc(ref);
+                    renderSelfCards(grade, activeStudentName, satKey, snap.exists() ? snap.data() : {});
+                } catch (e) { renderSelfCards(grade, activeStudentName, satKey, {}); }
+                unsubStudent = onSnapshot(ref, (snap) => {
+                    if (snap.exists()) renderSelfCards(grade, activeStudentName, satKey, snap.data());
+                }, () => {});
+            } else {
+                const assignRef = doc(db, 'assignments', `${grade}_${satKey}`);
+                const progId = `${grade}_${activeStudentName}_${satKey}`;
+                const progRef = doc(db, 'progress', progId);
+                document.getElementById('docDebugInfo').textContent = `문서: assignments/${grade}_${satKey} · progress/${progId}`;
+                try {
+                    const [aSnap, pSnap] = await Promise.all([getDoc(assignRef), getDoc(progRef)]);
+                    activeElemAssignments = aSnap.exists() ? aSnap.data() : {};
+                    activeElemProgress = pSnap.exists() ? pSnap.data() : {};
+                } catch (e) { activeElemAssignments = {}; activeElemProgress = {}; }
+                renderElemCards(grade, activeStudentName, satKey);
+                unsubAssignment = onSnapshot(assignRef, (snap) => {
+                    activeElemAssignments = snap.exists() ? snap.data() : {};
+                    renderElemCards(grade, activeStudentName, satKey);
+                }, () => {});
+                unsubStudent = onSnapshot(progRef, (snap) => {
+                    activeElemProgress = snap.exists() ? snap.data() : {};
+                    renderElemCards(grade, activeStudentName, satKey);
+                }, () => {});
+            }
+        };
+
+        window.toggleElemDayDone = async (grade, name, satKey, dayKey, checked) => {
+            activeElemProgress = { ...activeElemProgress, [dayKey]: Boolean(checked) };
+            renderElemCards(grade, name, satKey);
+            await ensureAuth();
+            await setDoc(doc(db, 'progress', `${grade}_${name}_${satKey}`), { [dayKey]: Boolean(checked) }, { merge: true });
+        };
+
+        window.toggleElemItemDone = async (grade, name, satKey, dayKey, idx, checked) => {
+            const key = `${dayKey}_${idx}`;
+            const next = { ...activeElemProgress, [key]: Boolean(checked) };
+            const items = Array.isArray(activeElemAssignments?.[dayKey]) ? activeElemAssignments[dayKey] : [];
+            if (items.length > 0) {
+                next[dayKey] = items.every((_, i) => Boolean(next[`${dayKey}_${i}`]));
+            }
+            activeElemProgress = next;
+            renderElemCards(grade, name, satKey);
+            await ensureAuth();
+            await setDoc(doc(db, 'progress', `${grade}_${name}_${satKey}`), next, { merge: true });
         };
 
         window.saveSelfField = async (grade, name, satKey, sub, patch, notify = false) => {
@@ -385,6 +603,133 @@
             await ensureAuth();
             await setDoc(doc(db, 'selfHomework', `${grade}_${name}_${satKey}`), { [sub]: merged }, { merge: true });
             if (notify) alert('저장되었습니다.');
+        };
+
+        window.onTeacherContextChange = async () => {
+            const cls = document.getElementById('manageClassSelect').value || '초5';
+            const dateStr = document.getElementById('manageDateInput').value || todayStr;
+            const satKey = getWeekSatKey(dateStr);
+            document.getElementById('teacherWeekBadge').textContent = `주차 키: ${satKey}`;
+
+            const prevAssign = {};
+            dayKeys.forEach(k => {
+                const el = document.getElementById(`assign_${k}`);
+                if (el) prevAssign[k] = el.value;
+            });
+
+            document.getElementById('teacherAssignmentDays').innerHTML = dayKeys.map(k => `
+                <div class="space-y-1">
+                    <label class="block text-xs font-bold text-slate-300">${dayLabels[k]} 숙제 (줄바꿈으로 여러 항목)</label>
+                    <textarea id="assign_${k}" rows="2" placeholder="${dayLabels[k]} 숙제 입력" class="w-full p-2.5 rounded-xl border dark:border-slate-600 bg-white dark:bg-slate-800 text-xs">${prevAssign[k] || ''}</textarea>
+                </div>
+            `).join('');
+
+            await ensureAuth();
+            try {
+                const [lSnap, aSnap] = await Promise.all([
+                    getDoc(doc(db, 'lessons', `${cls}_${satKey}`)),
+                    getDoc(doc(db, 'assignments', `${cls}_${satKey}`))
+                ]);
+                if (lSnap.exists()) {
+                    const parsed = parseLessonDoc(lSnap.data());
+                    document.getElementById('teacherLessonTue').value = parsed.Tue || '';
+                    document.getElementById('teacherLessonThu').value = parsed.Thu || '';
+                    document.getElementById('teacherLessonSat').value = parsed.Sat || '';
+                    if (!parsed.Tue && !parsed.Thu && !parsed.Sat && parsed.text) {
+                        document.getElementById('teacherLessonTue').value = parsed.text;
+                    }
+                }
+                if (aSnap.exists()) {
+                    const aData = aSnap.data();
+                    dayKeys.forEach(k => {
+                        const v = aData[k];
+                        const target = document.getElementById(`assign_${k}`);
+                        if (target && v !== undefined) {
+                            target.value = Array.isArray(v) ? v.join('\n') : (v || '');
+                        }
+                    });
+                }
+            } catch (e) {
+                console.warn('진도표/숙제 불러오기 실패:', e);
+            }
+
+            startTeacherOverviewListener();
+        };
+
+        window.saveTeacherLesson = async () => {
+            const cls = document.getElementById('manageClassSelect').value || '초6';
+            const satKey = getWeekSatKey(document.getElementById('manageDateInput').value || todayStr);
+            const Tue = document.getElementById('teacherLessonTue').value;
+            const Thu = document.getElementById('teacherLessonThu').value;
+            const Sat = document.getElementById('teacherLessonSat').value;
+            await ensureAuth();
+            await setDoc(doc(db, 'lessons', `${cls}_${satKey}`), {
+                Tue,
+                Thu,
+                Sat,
+                updatedAt: new Date().toISOString()
+            }, { merge: true });
+            alert(`${cls} (${satKey}) 화/목/토 수업 진도표가 저장되었습니다.`);
+        };
+
+        window.saveTeacherAssignments = async () => {
+            const cls = document.getElementById('manageClassSelect').value || '초5';
+            const satKey = getWeekSatKey(document.getElementById('manageDateInput').value || todayStr);
+            const payload = { updatedAt: new Date().toISOString() };
+            dayKeys.forEach(k => {
+                const lines = (document.getElementById(`assign_${k}`)?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
+                payload[k] = lines;
+            });
+            await ensureAuth();
+            await setDoc(doc(db, 'assignments', `${cls}_${satKey}`), payload, { merge: true });
+            activeElemAssignmentsByGrade[cls] = payload;
+            alert(`${cls} (${satKey}) 요일별 숙제가 저장되었습니다.`);
+        };
+
+        window.loadLastWeekElemData = async () => {
+            const cls = document.getElementById('manageClassSelect').value || '초6';
+            const curDateStr = document.getElementById('manageDateInput').value || todayStr;
+            const curSat = new Date(`${getWeekSatKey(curDateStr)}T12:00:00Z`);
+            curSat.setUTCDate(curSat.getUTCDate() - 7);
+            const prevSatKey = curSat.toISOString().slice(0, 10);
+
+            await ensureAuth();
+            try {
+                const [lSnap, aSnap] = await Promise.all([
+                    getDoc(doc(db, 'lessons', `${cls}_${prevSatKey}`)),
+                    getDoc(doc(db, 'assignments', `${cls}_${prevSatKey}`))
+                ]);
+                let loaded = false;
+                if (lSnap.exists()) {
+                    const parsed = parseLessonDoc(lSnap.data());
+                    document.getElementById('teacherLessonTue').value = parsed.Tue || '';
+                    document.getElementById('teacherLessonThu').value = parsed.Thu || '';
+                    document.getElementById('teacherLessonSat').value = parsed.Sat || '';
+                    if (!parsed.Tue && !parsed.Thu && !parsed.Sat && parsed.text) {
+                        document.getElementById('teacherLessonTue').value = parsed.text;
+                    }
+                    loaded = true;
+                }
+                if (aSnap.exists()) {
+                    const aData = aSnap.data();
+                    dayKeys.forEach(k => {
+                        const v = aData[k];
+                        const target = document.getElementById(`assign_${k}`);
+                        if (target && v !== undefined) {
+                            target.value = Array.isArray(v) ? v.join('\n') : (v || '');
+                        }
+                    });
+                    loaded = true;
+                }
+                if (loaded) {
+                    alert(`${cls} 지난주(${prevSatKey}) 자료를 불러왔습니다. 내용 확인 후 [진도표 저장] / [요일별 숙제 저장]을 눌러주세요.`);
+                } else {
+                    alert(`${cls} 지난주(${prevSatKey})에 저장된 자료가 없습니다.`);
+                }
+            } catch (e) {
+                console.warn('지난주 자료 불러오기 실패:', e);
+                alert('지난주 자료를 불러오는 중 오류가 발생했습니다.');
+            }
         };
 
         window.addNewStudent = async () => {
@@ -415,8 +760,21 @@
             const unsubs = [];
 
             for (const cls of gradeOrder) {
+                if (!isSecondary(cls)) {
+                    const aRef = doc(db, 'assignments', `${cls}_${satKey}`);
+                    try {
+                        const aSnap = await getDoc(aRef);
+                        activeElemAssignmentsByGrade[cls] = aSnap.exists() ? aSnap.data() : {};
+                    } catch (e) {
+                        activeElemAssignmentsByGrade[cls] = {};
+                    }
+                    unsubs.push(onSnapshot(aRef, (snap) => {
+                        activeElemAssignmentsByGrade[cls] = snap.exists() ? snap.data() : {};
+                        renderOverview(satKey, store);
+                    }, () => {}));
+                }
                 for (const name of (currentClassData[cls] || [])) {
-                    const col = (cls.startsWith('중') || cls.startsWith('고')) ? 'selfHomework' : 'progress';
+                    const col = isSecondary(cls) ? 'selfHomework' : 'progress';
                     const ref = doc(db, col, `${cls}_${name}_${satKey}`);
                     try {
                         const snap = await getDoc(ref);
@@ -437,13 +795,18 @@
             document.getElementById('teacherOverviewList').innerHTML = gradeOrder.map(cls => {
                 const list = currentClassData[cls] || [];
                 if (!list.length) return '';
-                const isSec = cls.startsWith('중') || cls.startsWith('고');
+                const isSec = isSecondary(cls);
                 return `<div class="space-y-3"><h4 class="text-xs font-bold text-indigo-400 border-b dark:border-slate-700 pb-1.5">${cls} 과정 (${satKey})</h4>${list.map(name => {
                     const d = store[`${cls}|${name}`] || {};
                     if (!isSec) {
-                        const keys = Object.keys(d).filter(k => typeof d[k] === 'boolean');
-                        const done = keys.filter(k => d[k] === true).length;
-                        const pct = keys.length ? Math.round((done / keys.length) * 100) : 0;
+                        const assignDoc = activeElemAssignmentsByGrade?.[cls] || {};
+                        const dayFlags = dayKeys.map(k => {
+                            const items = Array.isArray(assignDoc?.[k]) ? assignDoc[k] : [];
+                            if (items.length > 0) return items.every((_, i) => Boolean(d[`${k}_${i}`] ?? d[k]));
+                            return Boolean(d[k]);
+                        });
+                        const done = dayFlags.filter(Boolean).length;
+                        const pct = dayFlags.length ? Math.round((done / dayFlags.length) * 100) : 0;
                         const barColor = pct === 100 ? 'bg-emerald-400' : 'bg-indigo-400';
                         const pctColor = pct === 100 ? 'text-emerald-400' : 'text-indigo-400';
                         return `<div class="px-4 py-3.5 rounded-2xl border border-slate-700/70 bg-slate-900/70 flex justify-between items-center gap-4">
